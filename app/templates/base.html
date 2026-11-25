@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulek %}Repify – Tréninkový deník{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='styl.css') }}">
+</head>
+<body>
+    <header>
+        <div class="hlavicka-obsah">
+            <p class="nazev"><a href="/">Repify</a></p>
+            <nav aria-label="Hlavní navigace">
+                <ul>
+                    <li><a href="/">Domů</a></li>
+                    {% if user %}
+                        <li><a href="/dashboard">Dashboard</a></li>
+                        <li><a href="/templates">Šablony</a></li>
+                        <li><a href="/history">Historie</a></li>
+                        <li><a href="/friends">Přátelé</a></li>
+                        <li><a href="/profile">Profil</a></li>
+                        {% if "admin" in user.roles %}
+                            <li><a href="/admin">Admin</a></li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+            </nav>
+            <div class="uzivatel">
+                {% if user %}
+                    <span>Přihlášen: <strong>{{ user.username }}</strong></span>
+                    <form method="post" action="/auth/logout">
+                        <button type="submit" class="btn-odkaz">Odhlásit</button>
+                    </form>
+                {% else %}
+                    <a href="/auth/login">Přihlásit</a>
+                    <a href="/auth/register" class="btn-registrace">Registrace</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main>
+        {% block obsah %}{% endblock %}
+    </main>
+
+    <footer>
+        <p><strong>Repify</strong> &mdash; Semestrální projekt z předmětu Vývoj webových aplikací (PEF MENDELU)</p>
+    </footer>
+</body>
+</html>

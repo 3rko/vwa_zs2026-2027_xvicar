@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block titulek %}Přihlášení – Repify{% endblock %}
+
+{% block obsah %}
+<h1>Přihlášení do aplikace</h1>
+
+{% if chyba %}
+    <p class="chyba">{{ chyba }}</p>
+{% endif %}
+
+{% if uspesna_registrace %}
+    <p class="uspech">Registrace proběhla úspěšně! Nyní se můžete přihlásit.</p>
+{% endif %}
+
+<form method="post" action="/auth/login" class="formular">
+    <div class="pole">
+        <label for="username">Uživatelské jméno</label>
+        <input id="username" name="username" type="text" value="{{ username or '' }}" required>
+    </div>
+
+    <div class="pole">
+        <label for="password">Heslo</label>
+        <input id="password" name="password" type="password" required>
+    </div>
+
+    <button type="submit" class="tlacitko">Přihlásit se</button>
+</form>
+
+<p>Ještě nemáte účet? <a href="/auth/register">Zaregistrujte se zde</a>.</p>
+{% endblock %}

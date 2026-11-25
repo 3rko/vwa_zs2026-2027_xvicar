@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titulek %}Repify – Silový trénink bez zbytečností{% endblock %}
+
+{% block obsah %}
+<section class="hero">
+    <h1>Plánuj, odklikávej a sleduj svůj progres</h1>
+    <p>Webový tréninkový deník optimalizovaný pro použití přímo v posilovně. Žádné limity šablon, automatický výpočet maker a chytrý streak systém.</p>
+    {% if user %}
+        <a href="/dashboard" class="tlacitko">Přejít na Dashboard &rarr;</a>
+    {% else %}
+        <div class="hero-akce">
+            <a href="/auth/register" class="tlacitko">Vytvořit účet zdarma</a>
+            <a href="/auth/login" class="tlacitko tlacitko-sekundarni">Přihlásit se</a>
+        </div>
+    {% endif %}
+</section>
+
+<section class="funkce-mrizka">
+    <article class="karta">
+        <h2>Inteligentní nápověda</h2>
+        <p>U každého cviku vidíš přesnou váhu a počet opakování z tvého minulého tréninku.</p>
+    </article>
+    <article class="karta">
+        <h2>Kalkulačka kotoučů</h2>
+        <p>Okamžitý rozpočet konkrétních kotoučů na 20kg osu bez zdlouhavého přemýšlení mezi sériemi.</p>
+    </article>
+    <article class="karta">
+        <h2>Chytrý Streak &amp; Přátelé</h2>
+        <p>Nastav si své tréninkové dny (např. Po, St, Pá). Dny volna ti sérii nekazí a můžeš soutěžit s přáteli.</p>
+    </article>
+</section>
+{% endblock %}
