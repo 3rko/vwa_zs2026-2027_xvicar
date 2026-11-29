@@ -3,170 +3,233 @@
 {% block titulek %}Aktivní trénink – Repify{% endblock %}
 
 {% block obsah %}
-<div class="mobil-scena">
-    <article class="mobil-displej"
-             id="mobil-displej"
-             data-default-seconds="{{ trenink.rest_seconds or 90 }}"
-             data-autostart="{{ '1' if spustit_odpocet else '0' }}">
+<div class="trenink-scena-mrizka">
+    <!-- LEVÝ INFORMAČNÍ PANEL: Přehled sérií aktuálního cviku a stav tréninku -->
+    <aside class="bocni-panel bocni-panel-levy" aria-label="Přehled sérií cviku">
+        <span class="bocni-stitek">Aktuální cvik</span>
+        <h2 class="bocni-nadpis">{{ aktualni_blok.exercise_name if aktualni_blok else "Trénink" }}</h2>
 
-        <!-- Horní lišta displeje -->
-        <div class="mobil-horni-bar">
-            <div class="mobil-trenink-pilulka">
-                <span class="mobil-trenink-nazev">{{ trenink.template_name or "Vlastní trénink" }}</span>
-                {% if trenink.template_id %}
-                    <a href="/templates/{{ trenink.template_id }}/edit" class="mobil-gear" title="Nastavení tréninku">&#9881;</a>
+        {% if aktualni_blok %}
+            <ul class="bocni-seznam-serii">
+                {% for s in aktualni_blok.serie %}
+                    <li class="bocni-serie-polozka {% if s.is_completed %}je-hotovo{% elif loop.index0 == aktualni_set_idx %}je-aktivni{% endif %}">
+                        <span><strong>#{{ s.set_number }}</strong> &middot; {{ s.weight_kg }} kg &times; {{ s.reps }}</span>
+                        <span class="bocni-stav-text">
+                            {% if s.is_completed %}
+                                Hotovo
+                            {% elif loop.index0 == aktualni_set_idx %}
+                                Právě teď
+                            {% else %}
+                                Čeká
+                            {% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <div class="bocni-metriky">
+            <div class="bocni-metrika">
+                <span class="bocni-metrika-hodnota">{{ user.current_streak or 0 }}</span>
+                <span class="bocni-metrika-popis">Denní streak</span>
+            </div>
+            <div class="bocni-metrika">
+                <span class="bocni-metrika-hodnota">{{ trenink.rest_seconds or 90 }} s</span>
+                <span class="bocni-metrika-popis">Základ pauzy</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- STŘED: MOBILNÍ DISPLEJ UPROSTŘED OBRAZOVKY -->
+    <div class="mobil-scena">
+        <article class="mobil-displej"
+                 id="mobil-displej"
+                 data-default-seconds="{{ trenink.rest_seconds or 90 }}"
+                 data-autostart="{{ '1' if spustit_odpocet else '0' }}">
+
+            <!-- Horní lišta displeje -->
+            <div class="mobil-horni-bar">
+                <div class="mobil-trenink-pilulka">
+                    <span class="mobil-trenink-nazev">{{ trenink.template_name or "Vlastní trénink" }}</span>
+                    {% if trenink.template_id %}
+                        <a href="/templates/{{ trenink.template_id }}/edit" class="mobil-gear" title="Nastavení tréninku">&#9881;</a>
+                    {% endif %}
+                </div>
+
+                <div class="mobil-roletka-obal" id="mobil-roletka-obal">
+                    <button type="button" class="mobil-roletka-btn" id="mobil-roletka-btn" aria-expanded="false">
+                        <span>Cvik {{ step + 1 }}/{{ pocet_cviku }} &middot; {{ aktualni_blok.exercise_name if aktualni_blok else "Hotovo" }}</span>
+                        <span>&#9662;</span>
+                    </button>
+                    <ul class="mobil-roletka-menu skryto" id="mobil-roletka-menu">
+                        {% for b in bloky_cviku %}
+                            {% set hotovo = b.serie | selectattr("is_completed") | list | length %}
+                            <li>
+                                <a href="/workouts/active/{{ trenink.id }}?step={{ loop.index0 }}"
+                                   class="mobil-roletka-odkaz {% if loop.index0 == step %}aktivni{% endif %}">
+                                    <span>{{ loop.index }}. {{ b.exercise_name }}</span>
+                                    <span>{{ hotovo }}/{{ b.serie | length }}</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- OBRAZOVKA 1: CVIK -->
+            <div id="obrazovka-cvik" class="mobil-obsah {% if spustit_odpocet %}skryto{% endif %}">
+                {% if aktualni_blok and aktualni_serie %}
+                    <div class="mobil-cvik-hlavicka">
+                        <h2 class="mobil-cvik-titulek">{{ aktualni_blok.exercise_name }}</h2>
+                        <span class="mobil-kicker">{{ aktualni_blok.muscle_group }} &middot; Série {{ aktualni_set_idx + 1 }}/{{ celkem_setu }}</span>
+                    </div>
+
+                    <div class="mobil-popis-karta">
+                        <p>{{ aktualni_blok.exercise_description or "Soustřeď se na kontrolovaný pohyb a správné dýchání." }}</p>
+                        <small>
+                            Cíl: <strong>{{ aktualni_blok.target_reps }}</strong>
+                            {% if aktualni_blok.posledni_vykon %}
+                                &middot; Minule: <strong>{{ aktualni_blok.posledni_vykon.weight_kg }} kg &times; {{ aktualni_blok.posledni_vykon.reps }}</strong>
+                            {% endif %}
+                        </small>
+                    </div>
+
+                    <form method="post" action="/workouts/active/{{ trenink.id }}/set/{{ aktualni_serie.id }}" id="form-serie-mobil" class="mobil-krokovace-dvojice">
+                        <input type="hidden" name="step" value="{{ step }}">
+
+                        <div class="mobil-krokovac-karta">
+                            <div class="mobil-krokovac-ovladani">
+                                <button type="button" class="mobil-krok-btn" data-target="m-vaha" data-delta="-0.5">&minus;</button>
+                                <input id="m-vaha" name="weight_kg" type="number" step="0.5" min="0" value="{{ aktualni_serie.weight_kg }}" class="mobil-krok-input" required>
+                                <button type="button" class="mobil-krok-btn" data-target="m-vaha" data-delta="0.5">+</button>
+                            </div>
+                            <label for="m-vaha" class="mobil-krokovac-popisek">Váha (kg)</label>
+                        </div>
+
+
+                        <div class="mobil-krokovac-karta">
+                            <div class="mobil-krokovac-ovladani">
+                                <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="-1">&minus;</button>
+                                <input id="m-opakovani" name="reps" type="number" min="0" value="{{ aktualni_serie.reps }}" class="mobil-krok-input" required>
+                                <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="1">+</button>
+                            </div>
+                            <label for="m-opakovani" class="mobil-krokovac-popisek">Opakování</label>
+                        </div>
+                    </form>
+
+                    <div class="mobil-sety-lista">
+                        <span class="mobil-sety-text">Zbylé sety: <strong>{{ zbyle_sety }}</strong></span>
+                        <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ aktualni_blok.exercise_id }}" class="mobil-bez-okraje">
+                            <input type="hidden" name="step" value="{{ step }}">
+                            <button type="submit" class="mobil-pridat-btn">+ Přidat set</button>
+                        </form>
+                    </div>
+
+                    <div class="mobil-kotouce-lista {% if not aktualni_blok.is_weighted %}skryto{% endif %}"
+                         id="mobil-kotouce"
+                         data-is-weighted="{{ aktualni_blok.is_weighted }}">
+                        <span id="mobil-kotouce-text">Kotouče: počítám...</span>
+                    </div>
+
+                    <div class="mobil-akce-dvojice">
+                        <button type="submit" form="form-serie-mobil" name="smer" value="prev" class="mobil-btn-zpet">
+                            Zpět
+                        </button>
+                        <button type="submit" form="form-serie-mobil" name="smer" value="next" class="mobil-btn-dalsi">
+                            {% if zbyle_sety <= 1 and step + 1 >= pocet_cviku %}
+                                Dokončit &#10003;
+                            {% else %}
+                                Další
+                            {% endif %}
+                        </button>
+                    </div>
                 {% endif %}
             </div>
 
-            <div class="mobil-roletka-obal" id="mobil-roletka-obal">
-                <button type="button" class="mobil-roletka-btn" id="mobil-roletka-btn" aria-expanded="false">
-                    <span>Cvik {{ step + 1 }}/{{ pocet_cviku }} &middot; {{ aktualni_blok.exercise_name if aktualni_blok else "Hotovo" }}</span>
-                    <span>&#9662;</span>
-                </button>
-                <ul class="mobil-roletka-menu skryto" id="mobil-roletka-menu">
-                    {% for b in bloky_cviku %}
-                        {% set hotovo = b.serie | selectattr("is_completed") | list | length %}
-                        <li>
-                            <a href="/workouts/active/{{ trenink.id }}?step={{ loop.index0 }}"
-                               class="mobil-roletka-odkaz {% if loop.index0 == step %}aktivni{% endif %}">
-                                <span>{{ loop.index }}. {{ b.exercise_name }}</span>
-                                <span>{{ hotovo }}/{{ b.serie | length }}</span>
-                            </a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
+            <!-- OBRAZOVKA 2: PAUZA -->
+            <div id="obrazovka-pauza" class="mobil-obsah {% if not spustit_odpocet %}skryto{% endif %}">
+                <div class="mobil-pauza-stit">PAUZA</div>
 
-        <!-- OBRAZOVKA 1: CVIK -->
-        <div id="obrazovka-cvik" class="mobil-obsah {% if spustit_odpocet %}skryto{% endif %}">
-            {% if aktualni_blok and aktualni_serie %}
-                <div class="mobil-cvik-hlavicka">
-                    <h2 class="mobil-cvik-titulek">{{ aktualni_blok.exercise_name }}</h2>
-                    <span class="mobil-kicker">{{ aktualni_blok.muscle_group }} &middot; Série {{ aktualni_set_idx + 1 }}/{{ celkem_setu }}</span>
-                </div>
-
-                <div class="mobil-popis-karta">
-                    <p>{{ aktualni_blok.exercise_description or "Soustřeď se na kontrolovaný pohyb a správné dýchání." }}</p>
-                    <small>
-                        Cíl: <strong>{{ aktualni_blok.target_reps }}</strong>
-                        {% if aktualni_blok.posledni_vykon %}
-                            &middot; Minule: <strong>{{ aktualni_blok.posledni_vykon.weight_kg }} kg &times; {{ aktualni_blok.posledni_vykon.reps }}</strong>
-                        {% endif %}
-                    </small>
-                </div>
-
-                <form method="post" action="/workouts/active/{{ trenink.id }}/set/{{ aktualni_serie.id }}" id="form-serie-mobil" class="mobil-krokovace-dvojice">
-                    <input type="hidden" name="step" value="{{ step }}">
-
-                    <div class="mobil-krokovac-karta">
-                        <div class="mobil-krokovac-ovladani">
-                            <button type="button" class="mobil-krok-btn" data-target="m-vaha" data-delta="-2.5">&minus;</button>
-                            <input id="m-vaha" name="weight_kg" type="number" step="0.5" min="0" value="{{ aktualni_serie.weight_kg }}" class="mobil-krok-input" required>
-                            <button type="button" class="mobil-krok-btn" data-target="m-vaha" data-delta="2.5">+</button>
-                        </div>
-                        <label for="m-vaha" class="mobil-krokovac-popisek">Váha (kg)</label>
+                <div class="mobil-casovac-box">
+                    <div class="mobil-cas-sloupec">
+                        <button type="button" class="mobil-cas-sipka" id="m-min-up">&#9650;</button>
+                        <span class="mobil-cas-cislo" id="m-min">01</span>
+                        <button type="button" class="mobil-cas-sipka" id="m-min-down">&#9660;</button>
                     </div>
-
-                    <div class="mobil-krokovac-karta">
-                        <div class="mobil-krokovac-ovladani">
-                            <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="-1">&minus;</button>
-                            <input id="m-opakovani" name="reps" type="number" min="0" value="{{ aktualni_serie.reps }}" class="mobil-krok-input" required>
-                            <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="1">+</button>
-                        </div>
-                        <label for="m-opakovani" class="mobil-krokovac-popisek">Opakování</label>
+                    <span class="mobil-cas-dvojtecka">:</span>
+                    <div class="mobil-cas-sloupec">
+                        <button type="button" class="mobil-cas-sipka" id="m-sek-up">&#9650;</button>
+                        <span class="mobil-cas-cislo" id="m-sek">30</span>
+                        <button type="button" class="mobil-cas-sipka" id="m-sek-down">&#9660;</button>
                     </div>
-                </form>
+                </div>
 
                 <div class="mobil-sety-lista">
                     <span class="mobil-sety-text">Zbylé sety: <strong>{{ zbyle_sety }}</strong></span>
-                    <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ aktualni_blok.exercise_id }}" class="mobil-bez-okraje">
-                        <input type="hidden" name="step" value="{{ step }}">
-                        <button type="submit" class="mobil-pridat-btn">+ Přidat set</button>
-                    </form>
+                    {% if aktualni_blok %}
+                        <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ aktualni_blok.exercise_id }}" class="mobil-bez-okraje">
+                            <input type="hidden" name="step" value="{{ step }}">
+                            <input type="hidden" name="stay_rest" value="1">
+                            <button type="submit" class="mobil-pridat-btn">+ Přidat set</button>
+                        </form>
+                    {% endif %}
                 </div>
 
-                <div class="mobil-kotouce-lista {% if not aktualni_blok.is_weighted %}skryto{% endif %}"
-                     id="mobil-kotouce"
-                     data-is-weighted="{{ aktualni_blok.is_weighted }}">
-                    <span id="mobil-kotouce-text">Kotouče: počítám...</span>
-                </div>
-
-                <div class="mobil-akce-dvojice">
-                    <button type="submit" form="form-serie-mobil" name="smer" value="prev" class="mobil-btn-zpet">
-                        Zpět
-                    </button>
-                    <button type="submit" form="form-serie-mobil" name="smer" value="next" class="mobil-btn-dalsi">
-                        {% if zbyle_sety <= 1 and step + 1 >= pocet_cviku %}
-                            Dokončit &#10003;
-                        {% else %}
-                            Další
+                {% if dalsi_blok %}
+                    <div class="mobil-dalsi-box">
+                        <h3 class="mobil-dalsi-nazev">{{ dalsi_blok.exercise_name }}</h3>
+                        <div class="mobil-popis-karta kompaktni">
+                            <p>{{ dalsi_blok.exercise_description or "Nachystej si výbavu na další sérii." }}</p>
+                        </div>
+                        {% if dalsi_blok.is_weighted and dalsi_blok.serie %}
+                            <div class="mobil-kotouce-lista" id="mobil-kotouce-pauza" data-vaha="{{ dalsi_blok.serie[0].weight_kg }}">
+                                <span id="mobil-kotouce-pauza-text">Kotouče: počítám...</span>
+                            </div>
                         {% endif %}
-                    </button>
-                </div>
-            {% endif %}
-        </div>
-
-        <!-- OBRAZOVKA 2: PAUZA -->
-        <div id="obrazovka-pauza" class="mobil-obsah {% if not spustit_odpocet %}skryto{% endif %}">
-            <div class="mobil-pauza-stit">PAUZA</div>
-
-            <div class="mobil-casovac-box">
-                <div class="mobil-cas-sloupec">
-                    <button type="button" class="mobil-cas-sipka" id="m-min-up">&#9650;</button>
-                    <span class="mobil-cas-cislo" id="m-min">01</span>
-                    <button type="button" class="mobil-cas-sipka" id="m-min-down">&#9660;</button>
-                </div>
-                <span class="mobil-cas-dvojtecka">:</span>
-                <div class="mobil-cas-sloupec">
-                    <button type="button" class="mobil-cas-sipka" id="m-sek-up">&#9650;</button>
-                    <span class="mobil-cas-cislo" id="m-sek">30</span>
-                    <button type="button" class="mobil-cas-sipka" id="m-sek-down">&#9660;</button>
-                </div>
-            </div>
-
-            <div class="mobil-sety-lista">
-                <span class="mobil-sety-text">Zbylé sety: <strong>{{ zbyle_sety }}</strong></span>
-                {% if aktualni_blok %}
-                    <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ aktualni_blok.exercise_id }}" class="mobil-bez-okraje">
-                        <input type="hidden" name="step" value="{{ step }}">
-                        <input type="hidden" name="stay_rest" value="1">
-                        <button type="submit" class="mobil-pridat-btn">+ Přidat set</button>
-                    </form>
+                    </div>
                 {% endif %}
             </div>
 
-            {% if dalsi_blok %}
-                <div class="mobil-dalsi-box">
-                    <h3 class="mobil-dalsi-nazev">{{ dalsi_blok.exercise_name }}</h3>
-                    <div class="mobil-popis-karta kompaktni">
-                        <p>{{ dalsi_blok.exercise_description or "Nachystej si výbavu na další sérii." }}</p>
-                    </div>
-                    {% if dalsi_blok.is_weighted and dalsi_blok.serie %}
-                        <div class="mobil-kotouce-lista" id="mobil-kotouce-pauza" data-vaha="{{ dalsi_blok.serie[0].weight_kg }}">
-                            <span id="mobil-kotouce-pauza-text">Kotouče: počítám...</span>
-                        </div>
-                    {% endif %}
-                </div>
-            {% endif %}
-        </div>
-
-        <!-- Spodní dokovací lišta displeje -->
-        <div class="mobil-spodni-bar">
-            <button type="button" class="mobil-dok-btn mobil-dok-pozastavit {% if spustit_odpocet %}skryto{% endif %}" id="m-btn-pozastavit">
-                &#10074;&#10074; Pozastavit
-            </button>
-            <button type="button" class="mobil-dok-btn mobil-dok-preskocit {% if not spustit_odpocet %}skryto{% endif %}" id="m-btn-preskocit">
-                Přeskočit
-            </button>
-
-            <form method="post" action="/workouts/active/{{ trenink.id }}/finish" class="mobil-bez-okraje">
-                <button type="submit" class="mobil-dok-btn mobil-dok-ukoncit">
-                    Ukončit &rarr;
+            <!-- Spodní dokovací lišta displeje -->
+            <div class="mobil-spodni-bar">
+                <button type="button" class="mobil-dok-btn mobil-dok-pozastavit {% if spustit_odpocet %}skryto{% endif %}" id="m-btn-pozastavit">
+                    &#10074;&#10074; Pozastavit
                 </button>
-            </form>
-        </div>
-    </article>
+                <button type="button" class="mobil-dok-btn mobil-dok-preskocit {% if not spustit_odpocet %}skryto{% endif %}" id="m-btn-preskocit">
+                    Přeskočit
+                </button>
+
+                <form method="post" action="/workouts/active/{{ trenink.id }}/finish" class="mobil-bez-okraje">
+                    <button type="submit" class="mobil-dok-btn mobil-dok-ukoncit">
+                        Ukončit &rarr;
+                    </button>
+                </form>
+            </div>
+        </article>
+    </div>
+
+    <!-- PRAVÝ INFORMAČNÍ PANEL: Pořadí cviků v plánu a rychlé přeskakování -->
+    <aside class="bocni-panel bocni-panel-pravy" aria-label="Plán tréninku">
+        <span class="bocni-stitek">Pořadí v plánu</span>
+        <h2 class="bocni-nadpis">Cviky ({{ pocet_cviku }})</h2>
+
+        <ul class="bocni-seznam-cviku">
+            {% for b in bloky_cviku %}
+                {% set hotovo = b.serie | selectattr("is_completed") | list | length %}
+                <li>
+                    <a href="/workouts/active/{{ trenink.id }}?step={{ loop.index0 }}"
+                       class="bocni-cvik-odkaz {% if loop.index0 == step %}je-aktualni{% endif %}">
+                        <span>{{ loop.index }}. {{ b.exercise_name }}</span>
+                        <span class="bocni-pocitadlo">{{ hotovo }}/{{ b.serie | length }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <p class="bocni-napoveda">
+            Tip: Pokud je stroj obsazený, kliknutím na cvik v seznamu se k němu můžeš vrátit později.
+        </p>
+    </aside>
 </div>
 
 <script src="{{ url_for('static', path='app.js') }}"></script>

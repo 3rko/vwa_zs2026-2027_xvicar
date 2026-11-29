@@ -836,3 +836,168 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+
+.mobil-trenink-nazev {
+    font-size: 0.88rem;
+}
+
+.mobil-krok-input {
+    width: 64px;
+    -moz-appearance: textfield;
+}
+
+.mobil-krok-input::-webkit-outer-spin-button,
+.mobil-krok-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* =========================================================
+   BOČNÍ INFORMAČNÍ PANELY KOLEM MOBILNÍHO DISPLEJE
+   ========================================================= */
+.trenink-scena-mrizka {
+    display: grid;
+    grid-template-columns: 16.5rem minmax(0, 24.5rem) 16.5rem;
+    gap: 20px;
+    align-items: start;
+    justify-content: center;
+    padding: 12px;
+    border-radius: 20px;
+    background: linear-gradient(160deg, #E8EEF5 0%, #F4F7FA 50%, #E3ECF5 100%);
+    border: 1px solid #D5E0EC;
+}
+
+.bocni-panel {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #CBD5E1;
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 8px 22px rgba(11, 37, 69, 0.07);
+}
+
+.bocni-stitek {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--akcent);
+}
+
+.bocni-nadpis {
+    margin: 4px 0 12px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid #E2E8F0;
+    font-size: 1.12rem;
+    color: var(--tmava);
+}
+
+.bocni-seznam-serii,
+.bocni-seznam-cviku {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bocni-serie-polozka {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 0.88rem;
+}
+
+.bocni-serie-polozka.je-hotovo {
+    background: #DCFCE7;
+    border-color: #86EFAC;
+    color: #14532D;
+}
+
+.bocni-serie-polozka.je-aktivni {
+    background: #E0F2FE;
+    border-color: #7DD3FC;
+    font-weight: 700;
+}
+
+.bocni-stav-text,
+.bocni-pocitadlo {
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.bocni-cvik-odkaz {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--text);
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 0.88rem;
+}
+
+.bocni-cvik-odkaz:hover,
+.bocni-cvik-odkaz.je-aktualni {
+    background: var(--tmava);
+    color: white;
+    border-color: var(--tmava);
+}
+
+.bocni-metriky {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #E2E8F0;
+}
+
+.bocni-metrika {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+}
+
+.bocni-metrika-hodnota {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--tmava);
+}
+
+.bocni-metrika-popis {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--tlumeny);
+}
+
+.bocni-napoveda {
+    margin: 12px 0 0;
+    font-size: 0.82rem;
+    color: var(--tlumeny);
+}
+
+@media (max-width: 64rem) {
+    .trenink-scena-mrizka {
+        grid-template-columns: 1fr;
+        padding: 4px 0;
+        background: transparent;
+        border: 0;
+    }
+
+    .bocni-panel {
+        display: none;
+    }
+}
+

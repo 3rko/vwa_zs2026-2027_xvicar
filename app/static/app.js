@@ -65,8 +65,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (minUp) minUp.addEventListener("click", () => { zbyvaSekund += 60; vykresliCas(); });
     if (minDown) minDown.addEventListener("click", () => { zbyvaSekund = Math.max(0, zbyvaSekund - 60); vykresliCas(); });
-    if (sekUp) sekUp.addEventListener("click", () => { zbyvaSekund += 15; vykresliCas(); });
-    if (sekDown) sekDown.addEventListener("click", () => { zbyvaSekund = Math.max(0, zbyvaSekund - 15); vykresliCas(); });
+    if (sekUp) sekUp.addEventListener("click", () => { zbyvaSekund += 5; vykresliCas(); });
+    if (sekDown) sekDown.addEventListener("click", () => { zbyvaSekund = Math.max(0, zbyvaSekund - 5); vykresliCas(); });
+
 
     if (btnPreskocit) {
         btnPreskocit.addEventListener("click", () => {
