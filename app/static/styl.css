@@ -1001,3 +1001,362 @@ footer {
     }
 }
 
+/* =========================================================
+   DASHBOARD – MODERNÍ PŘEHLED SPORTOVCE
+   ========================================================= */
+.dash-uvod {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 20px;
+}
+
+.dash-kicker {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--akcent);
+}
+
+.dash-titulek {
+    margin: 2px 0 0;
+    font-size: 1.85rem;
+    color: var(--tmava);
+}
+
+.dash-souhrn-odznaky {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.dash-odznak {
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: var(--tmava);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+}
+
+/* 3 horní KPI karty */
+.dash-kpi-mrizka {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.dash-kpi-karta {
+    background: var(--povrch-svetly);
+    border: 1px solid #DCE4EC;
+    border-top: 4px solid var(--tmava);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 4px 14px rgba(11, 37, 69, 0.05);
+}
+
+.dash-kpi-streak {
+    border-top-color: #F59E0B;
+}
+
+.dash-kpi-plan {
+    border-top-color: var(--akcent);
+}
+
+.dash-kpi-plan.je-treninkovy {
+    background: linear-gradient(160deg, #F0F9FF 0%, #FFFFFF 100%);
+    border-color: #BAE6FD;
+}
+
+.dash-kpi-makra {
+    border-top-color: var(--uspech);
+}
+
+.dash-kpi-hlavicka,
+.dash-karta-top,
+.dash-sablona-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dash-kpi-stitek {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--tlumeny);
+}
+
+.dash-pilulka-stav {
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.dash-pilulka-stav.aktivni {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.dash-pilulka-stav.trenink {
+    background: #DCFCE7;
+    color: #14532D;
+}
+
+.dash-pilulka-stav.volno {
+    background: #E2E8F0;
+    color: #334155;
+}
+
+.dash-kpi-cislo {
+    margin: 0;
+    font-size: 2.1rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--tmava);
+}
+
+.dash-kpi-cislo span {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--tlumeny);
+}
+
+/* Pilulky dnů v týdnu */
+.dash-dny-rada {
+    display: flex;
+    gap: 6px;
+}
+
+.dash-den {
+    flex: 1;
+    text-align: center;
+    padding: 5px 0;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: #E2E8F0;
+    color: #64748B;
+}
+
+.dash-den.je-planovany {
+    background: #DBEAFE;
+    color: var(--tmava);
+}
+
+.dash-den.je-dnes {
+    outline: 2px solid var(--akcent);
+    outline-offset: -2px;
+}
+
+.dash-plan-text {
+    margin: 0;
+    font-size: 0.93rem;
+    color: var(--text);
+}
+
+.dash-plan-akce,
+.dash-sablona-akce {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.dash-inline-form {
+    margin: 0;
+    display: inline-flex;
+}
+
+.dash-upravit-odkaz {
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.dash-upravit-odkaz:hover {
+    text-decoration: underline;
+}
+
+/* Makro pilulky */
+.dash-makra-pilulky {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.makro-pill {
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+}
+
+.makro-b {
+    background: #DBEAFE;
+    color: #1E3A8A;
+}
+
+.makro-s {
+    background: #FEF3C7;
+    color: #78350F;
+}
+
+.makro-t {
+    background: #DCFCE7;
+    color: #14532D;
+}
+
+/* Sekce Rychlý start tréninku */
+.dash-sekce {
+    margin-top: 26px;
+}
+
+.dash-sekce-hlavicka {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.dash-sekce-hlavicka h2 {
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+
+.dash-sablony-mrizka {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.dash-sablona-karta {
+    background: white;
+    border: 1px solid #CBD5E1;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.dash-sablona-karta:hover {
+    border-color: var(--akcent);
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.12);
+}
+
+.dash-zamereni-stit {
+    background: #E0F2FE;
+    color: var(--tmava);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.dash-sablona-meta {
+    font-size: 0.8rem;
+    color: var(--tlumeny);
+}
+
+.dash-sablona-nazev {
+    margin: 0;
+    font-size: 1.1rem;
+    color: var(--tmava);
+}
+
+.dash-sablona-popis {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--tlumeny);
+}
+
+/* Spodní přehled (Poslední tréninky + Žebříček) */
+.dash-spodni-mrizka {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 24px;
+}
+
+.dash-karta-top h2 {
+    margin: 0 0 12px;
+    border: 0;
+    padding: 0;
+}
+
+.dash-historie-seznam {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dash-historie-radek {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    background: white;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+}
+
+.dash-historie-radek.je-ja {
+    background: #F0F9FF;
+    border-color: #BAE6FD;
+}
+
+.dash-historie-datum {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--tlumeny);
+}
+
+.dash-historie-vpravo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dash-tonaz-pill,
+.dash-streak-pill {
+    background: #F1F5F9;
+    color: var(--tmava);
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 4px 9px;
+    border-radius: 999px;
+}
+
+.dash-detail-link {
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+@media (max-width: 56rem) {
+    .dash-kpi-mrizka,
+    .dash-sablony-mrizka,
+    .dash-spodni-mrizka {
+        grid-template-columns: 1fr;
+    }
+}
+

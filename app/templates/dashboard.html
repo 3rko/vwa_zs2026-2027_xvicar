@@ -3,46 +3,181 @@
 {% block titulek %}Dashboard – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Přehled sportovce ({{ user.username }})</h1>
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Osobní přehled</span>
+        <h1 class="dash-titulek">Vítej zpět, {{ user.username }}!</h1>
+    </div>
+    <div class="dash-souhrn-odznaky">
+        <span class="dash-odznak">Odjeto tréninků: <strong>{{ pocet_treninku }}</strong></span>
+        <span class="dash-odznak">Celková tonáž: <strong>{{ celkova_tonaz }} kg</strong></span>
+    </div>
+</div>
 
-<section class="funkce-mrizka">
-    <article class="karta">
-        <h2>Aktuální Streak</h2>
-        <p class="velke-cislo">{{ user.current_streak }} {% if user.current_streak == 1 %}den{% elif user.current_streak in [2, 3, 4] %}dny{% else %}dní{% endif %}</p>
-        <p>Plánované dny: <strong>{{ user.workout_days }}</strong></p>
-    </article>
+<!-- 3 HORNÍ KPI KARTY -->
+<div class="dash-kpi-mrizka">
+    <!-- 1. Streak a dny v týdnu -->
+    <section class="dash-kpi-karta dash-kpi-streak">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Aktuální streak</span>
+            <span class="dash-pilulka-stav aktivni">Aktivní série</span>
+        </div>
+        <p class="dash-kpi-cislo">
+            {{ user.current_streak }}
+            <span>{{ "den" if user.current_streak == 1 else ("dny" if user.current_streak in [2, 3, 4] else "dní") }}</span>
+        </p>
+        <div class="dash-dny-rada" aria-label="Plánované tréninkové dny">
+            {% for kod, zkratka in dny_kratke %}
+                <span class="dash-den {% if kod in zvolene_dny %}je-planovany{% endif %} {% if kod == dnes_kod %}je-dnes{% endif %}">
+                    {{ zkratka }}
+                </span>
+            {% endfor %}
+        </div>
+    </section>
 
-    <article class="karta">
-        <h2>Dnešní plán</h2>
+    <!-- 2. Dnešní plán (hlavní akční karta) -->
+    <section class="dash-kpi-karta dash-kpi-plan {% if je_treninkovy_den %}je-treninkovy{% endif %}">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Dnešní režim</span>
+            {% if je_treninkovy_den %}
+                <span class="dash-pilulka-stav trenink">Tréninkový den</span>
+            {% else %}
+                <span class="dash-pilulka-stav volno">Den odpočinku</span>
+            {% endif %}
+        </div>
+
         {% if je_treninkovy_den %}
-            <p class="uspech">Dnes máš tréninkový den!</p>
+            <p class="dash-plan-text">Dnes máš naplánovaný trénink. Pojď navázat na svůj streak!</p>
         {% else %}
-            <p>Dnes máš den odpočinku (regenerace nekazí streak).</p>
+            <p class="dash-plan-text">Dnes je čas na regeneraci (volno streak nekazí). Můžeš si ale dát trénink navíc.</p>
         {% endif %}
-        <a href="/templates" class="tlacitko">Vybrat trénink &rarr;</a>
-    </article>
 
-    <article class="karta">
-        <h2>Denní cíl (TDEE)</h2>
+        <div class="dash-plan-akce">
+            {% if moje_sablony %}
+                <form method="post" action="/workouts/start/{{ moje_sablony[0].id }}" class="dash-inline-form">
+                    <button type="submit" class="tlacitko">Spustit {{ moje_sablony[0].name }} &rarr;</button>
+                </form>
+            {% elif systemove %}
+                <form method="post" action="/workouts/start/{{ systemove[0].id }}" class="dash-inline-form">
+                    <button type="submit" class="tlacitko">Spustit {{ systemove[0].name }} &rarr;</button>
+                </form>
+            {% else %}
+                <a class="tlacitko" href="/templates">Vybrat trénink &rarr;</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- 3. Denní výživa (TDEE a makra) -->
+    <section class="dash-kpi-karta dash-kpi-makra">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Denní příjem (TDEE)</span>
+            <a href="/profile" class="dash-upravit-odkaz">Upravit</a>
+        </div>
+
         {% if makra %}
-            <p class="velke-cislo">{{ makra.kalorie }} kcal</p>
-            <p>B: <strong>{{ makra.bilkoviny }} g</strong> | S: <strong>{{ makra.sacharidy }} g</strong> | T: <strong>{{ makra.tuky }} g</strong></p>
+            <p class="dash-kpi-cislo">{{ makra.kalorie }} <span>kcal</span></p>
+            <div class="dash-makra-pilulky">
+                <span class="makro-pill makro-b">B: <strong>{{ makra.bilkoviny }} g</strong></span>
+                <span class="makro-pill makro-s">S: <strong>{{ makra.sacharidy }} g</strong></span>
+                <span class="makro-pill makro-t">T: <strong>{{ makra.tuky }} g</strong></span>
+            </div>
         {% else %}
-            <p>Doplň si výšku a váhu v profilu pro automatický výpočet maker.</p>
-            <a href="/profile">Nastavit profil</a>
+            <p class="dash-plan-text">Doplň výšku a váhu pro automatický výpočet kalorií a maker.</p>
+            <a class="tlacitko tlacitko-sekundarni tlacitko-maly" href="/profile">Nastavit profil</a>
         {% endif %}
-    </article>
+    </section>
+</div>
+
+<!-- RYCHLÝ START TRÉNINKU -->
+<section class="dash-sekce">
+    <div class="dash-sekce-hlavicka">
+        <div>
+            <h2>Rychlý start tréninku</h2>
+            <p class="napoveda">Spusť trénink přímo na jedno kliknutí nebo si uprav jeho cviky.</p>
+        </div>
+        <a href="/templates" class="tlacitko tlacitko-sekundarni tlacitko-maly">Všechny šablony</a>
+    </div>
+
+    {% set dostupne_sablony = moje_sablony if moje_sablony else systemove %}
+    {% if dostupne_sablony %}
+        <div class="dash-sablony-mrizka">
+            {% for s in dostupne_sablony %}
+                <article class="dash-sablona-karta">
+                    <div class="dash-sablona-top">
+                        <span class="dash-zamereni-stit">{{ s.focus or "Full Body" }}</span>
+                        <span class="dash-sablona-meta">{{ s.pocet_cviku }} cviků &middot; pauza {{ s.rest_seconds }} s</span>
+                    </div>
+                    <h3 class="dash-sablona-nazev">{{ s.name }}</h3>
+                    {% if s.description %}
+                        <p class="dash-sablona-popis">{{ s.description }}</p>
+                    {% endif %}
+                    <div class="dash-sablona-akce">
+                        <form method="post" action="/workouts/start/{{ s.id }}" class="dash-inline-form">
+                            <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit</button>
+                        </form>
+                        {% if moje_sablony %}
+                            <a href="/templates/{{ s.id }}/edit" class="tlacitko tlacitko-sekundarni tlacitko-maly">Upravit</a>
+                        {% else %}
+                            <form method="post" action="/templates/{{ s.id }}/copy" class="dash-inline-form">
+                                <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">Uložit kopii</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>Zatím nemáš žádné šablony. <a href="/templates">Vytvoř si svůj první plán</a>.</p>
+    {% endif %}
 </section>
 
-<h2>Rychlý start tréninku</h2>
-{% if moje_sablony %}
-    <p>Tvé uložené tréninkové plány připravené ke spuštění:</p>
-    <ul>
-        {% for s in moje_sablony %}
-            <li><strong>{{ s.name }}</strong> ({{ s.focus }}) &mdash; <a href="/templates">Zobrazit v šablonách</a></li>
-        {% endfor %}
-    </ul>
-{% else %}
-    <p>Zatím nemáš žádné vlastní šablony. <a href="/templates">Zkopíruj si některou ze systémových šablon</a> nebo si nastav profil.</p>
-{% endif %}
+<!-- SPODNÍ PŘEHLED: POSLEDNÍ TRÉNINKY + KOMUNITA -->
+<div class="dash-spodni-mrizka">
+    <section class="karta">
+        <div class="dash-karta-top">
+            <h2>Poslední tréninky</h2>
+            <a href="/history" class="dash-upravit-odkaz">Celá historie &rarr;</a>
+        </div>
+
+        {% if posledni_treninky %}
+            <ul class="dash-historie-seznam">
+                {% for t in posledni_treninky %}
+                    <li class="dash-historie-radek">
+                        <div>
+                            <strong>{{ t.template_name or "Vlastní trénink" }}</strong>
+                            <span class="dash-historie-datum">{{ t.end_time or t.start_time }} &middot; {{ t.total_sets }} sérií</span>
+                        </div>
+                        <div class="dash-historie-vpravo">
+                            <span class="dash-tonaz-pill">{{ t.total_tonnage_kg }} kg</span>
+                            <a href="/workouts/summary/{{ t.id }}" class="dash-detail-link">Souhrn</a>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="napoveda">Zatím nemáš dokončený žádný trénink. Spusť svůj první plán výše!</p>
+        {% endif %}
+    </section>
+
+    <section class="karta">
+        <div class="dash-karta-top">
+            <h2>Žebříček přátel (Top 3)</h2>
+            <a href="/friends" class="dash-upravit-odkaz">Všichni přátelé &rarr;</a>
+        </div>
+
+        {% if zebricek %}
+            <ul class="dash-historie-seznam">
+                {% for clen in zebricek %}
+                    <li class="dash-historie-radek {% if clen.id == user.id %}je-ja{% endif %}">
+                        <div>
+                            <strong>#{{ loop.index }} {{ clen.username }} {% if clen.id == user.id %}(Ty){% endif %}</strong>
+                            <span class="dash-historie-datum">Kód pro pozvání: {{ user.friend_code }}</span>
+                        </div>
+                        <span class="dash-streak-pill">{{ clen.current_streak }} dní</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+</div>
 {% endblock %}

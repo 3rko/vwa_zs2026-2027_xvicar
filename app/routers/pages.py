@@ -24,6 +24,16 @@ DNY_V_TYDNU = [
     ("Sun", "Neděle"),
 ]
 
+DNY_KRATKE = [
+    ("Mon", "Po"),
+    ("Tue", "Út"),
+    ("Wed", "St"),
+    ("Thu", "Čt"),
+    ("Fri", "Pá"),
+    ("Sat", "So"),
+    ("Sun", "Ne"),
+]
+
 
 def _muze_upravovat_sablonu(sablona: Optional[dict], user: dict) -> bool:
     """Uživatel může upravovat své šablony, nebo systémové šablony pokud má roli admin."""
@@ -75,12 +85,22 @@ def dashboard(request: Request, db: Db, user: MaybeUser):
         return RedirectResponse("/auth/login", status_code=303)
 
     dnes_kod = datetime.now().strftime("%a")
-    zvolene_dny = (user.get("workout_days") or "").split(",")
+    zvolene_dny = [d.strip() for d in (user.get("workout_days") or "").split(",") if d.strip()]
     je_treninkovy_den = dnes_kod in zvolene_dny
 
     moje_sablony = tpl_repo.uzivatelovy_sablony(db, user["id"])
+    for s in moje_sablony:
+        s["pocet_cviku"] = len(tpl_repo.cviky_v_sablone(db, s["id"]))
+
     systemove = tpl_repo.systemove_sablony(db)
+    for s in systemove:
+        s["pocet_cviku"] = len(tpl_repo.cviky_v_sablone(db, s["id"]))
+
     makra = spocitej_makra(user)
+    historie = workouts_repo.historie_treninku(db, user["id"])
+    posledni_treninky = historie[:3]
+    celkova_tonaz = round(sum(float(t.get("total_tonnage_kg") or 0) for t in historie), 1)
+    zebricek = friends_repo.zebricek_pratel(db, user["id"])[:3]
 
     return templates.TemplateResponse(
         request,
@@ -89,9 +109,15 @@ def dashboard(request: Request, db: Db, user: MaybeUser):
             "user": user,
             "je_treninkovy_den": je_treninkovy_den,
             "dnes_kod": dnes_kod,
+            "dny_kratke": DNY_KRATKE,
+            "zvolene_dny": zvolene_dny,
             "moje_sablony": moje_sablony,
             "systemove": systemove,
             "makra": makra,
+            "posledni_treninky": posledni_treninky,
+            "pocet_treninku": len(historie),
+            "celkova_tonaz": celkova_tonaz,
+            "zebricek": zebricek,
         },
     )
 
