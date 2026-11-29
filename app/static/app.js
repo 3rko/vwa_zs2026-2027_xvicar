@@ -25,17 +25,39 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 1b. Rozkliknutí seznamu cviků v kartě šablony
-    document.querySelectorAll(".sablona-rozklik-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const seznamId = btn.dataset.target;
-            const seznam = seznamId ? document.getElementById(seznamId) : null;
-            if (!seznam) return;
-            const budeOtevreno = seznam.classList.contains("skryto");
-            seznam.classList.toggle("skryto", !budeOtevreno);
-            btn.setAttribute("aria-expanded", String(budeOtevreno));
-            btn.innerHTML = budeOtevreno ? "Skrýt cviky &#9652;" : "Rozkliknout cviky &#9662;";
+    // 1b. Modální okno pro plně rozbalený detail cviků v šabloně
+    function zavriVsechnaModaly() {
+        document.querySelectorAll(".sablona-modal-pozadi").forEach((m) => {
+            m.classList.add("skryto");
         });
+    }
+
+    document.querySelectorAll("[data-modal-target]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const modalId = btn.dataset.modalTarget;
+            const modal = modalId ? document.getElementById(modalId) : null;
+            if (!modal) return;
+            zavriVsechnaModaly();
+            modal.classList.remove("skryto");
+        });
+    });
+
+    document.querySelectorAll(".sablona-modal-zavrit, .sablona-modal-zavrit-btn").forEach((btn) => {
+        btn.addEventListener("click", zavriVsechnaModaly);
+    });
+
+    document.querySelectorAll(".sablona-modal-pozadi").forEach((pozadi) => {
+        pozadi.addEventListener("click", (e) => {
+            if (e.target === pozadi) {
+                zavriVsechnaModaly();
+            }
+        });
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            zavriVsechnaModaly();
+        }
     });
 
     // 2. Aktivní trénink – telefonní displej a odpočet pauzy

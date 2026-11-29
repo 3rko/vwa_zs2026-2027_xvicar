@@ -1585,3 +1585,73 @@ footer {
     background: #E0F2FE;
     border-color: var(--akcent);
 }
+
+/* =========================================================
+   MODÁLNÍ OKNO DETAILU ŠABLONY (BEZ ROZTAHOVÁNÍ KARET)
+   ========================================================= */
+.sablona-modal-pozadi {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 37, 69, 0.52);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+}
+
+.sablona-modal-okno {
+    width: min(100%, 32rem);
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 24px 56px rgba(11, 37, 69, 0.28);
+}
+
+.sablona-modal-hlavicka {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.sablona-modal-titulek {
+    margin: 2px 0 0;
+    font-size: 1.3rem;
+    color: var(--tmava);
+}
+
+.sablona-modal-zavrit {
+    border: 0;
+    background: #F1F5F9;
+    color: var(--tmava);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.sablona-modal-zavrit:hover {
+    background: #E2E8F0;
+}
+
+.sablona-modal-seznam {
+    margin-top: 12px;
+}
+
+.sablona-modal-paticka {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #E2E8F0;
+}

@@ -97,23 +97,11 @@
                             {% if s.cviky %}
                                 <button type="button"
                                         class="sablona-rozklik-btn"
-                                        data-target="cviky-moje-{{ s.id }}"
-                                        aria-expanded="false">
-                                    Rozkliknout cviky &#9662;
+                                        data-modal-target="modal-moje-{{ s.id }}">
+                                    Rozkliknout cviky
                                 </button>
                             {% endif %}
                         </div>
-
-                        {% if s.cviky %}
-                            <ul class="sablona-cviky-seznam skryto" id="cviky-moje-{{ s.id }}">
-                                {% for c in s.cviky %}
-                                    <li class="sablona-cvik-radek">
-                                        <span class="sablona-cvik-nazev">{{ c.name or c.exercise_name }}</span>
-                                        <span class="sablona-cvik-param">{{ c.target_sets }}&times; {{ c.target_reps }} &middot; {{ c.target_weight_kg }} kg</span>
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
                     </div>
 
                     <div class="dash-sablona-akce sablona-paticka-akce">
@@ -162,23 +150,11 @@
                         {% if s.cviky %}
                             <button type="button"
                                     class="sablona-rozklik-btn"
-                                    data-target="cviky-sys-{{ s.id }}"
-                                    aria-expanded="false">
-                                Rozkliknout cviky &#9662;
+                                    data-modal-target="modal-sys-{{ s.id }}">
+                                Rozkliknout cviky
                             </button>
                         {% endif %}
                     </div>
-
-                    {% if s.cviky %}
-                        <ul class="sablona-cviky-seznam skryto" id="cviky-sys-{{ s.id }}">
-                            {% for c in s.cviky %}
-                                <li class="sablona-cvik-radek">
-                                    <span class="sablona-cvik-nazev">{{ c.name or c.exercise_name }}</span>
-                                    <span class="sablona-cvik-param">{{ c.target_sets }}&times; {{ c.target_reps }} &middot; {{ c.target_weight_kg }} kg</span>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
                 </div>
 
                 <div class="dash-sablona-akce sablona-paticka-akce">
@@ -196,6 +172,83 @@
         {% endfor %}
     </div>
 </section>
+
+<!-- MODÁLNÍ OKNA PRO ROZKLIKNUTÍ DETAILU ŠABLONY -->
+{% for s in moje_sablony %}
+    {% if s.cviky %}
+        <div class="sablona-modal-pozadi skryto" id="modal-moje-{{ s.id }}" role="dialog" aria-modal="true">
+            <div class="sablona-modal-okno">
+                <div class="sablona-modal-hlavicka">
+                    <div>
+                        <span class="dash-kicker">{{ s.focus or "Full Body" }} &middot; Pauza {{ s.rest_seconds }} s</span>
+                        <h3 class="sablona-modal-titulek">{{ s.name }}</h3>
+                    </div>
+                    <button type="button" class="sablona-modal-zavrit" aria-label="Zavřít okno">&times;</button>
+                </div>
+
+                {% if s.description %}
+                    <p class="napoveda">{{ s.description }}</p>
+                {% endif %}
+
+                <ul class="sablona-cviky-seznam sablona-modal-seznam">
+                    {% for c in s.cviky %}
+                        <li class="sablona-cvik-radek">
+                            <span class="sablona-cvik-nazev">{{ loop.index }}. {{ c.name or c.exercise_name }}</span>
+                            <span class="sablona-cvik-param">{{ c.target_sets }}&times; {{ c.target_reps }} &middot; {{ c.target_weight_kg }} kg</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="sablona-modal-paticka">
+                    <form method="post" action="/workouts/start/{{ s.id }}" class="dash-inline-form">
+                        <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit tento trénink</button>
+                    </form>
+                    <a href="/templates/{{ s.id }}/edit" class="tlacitko tlacitko-sekundarni tlacitko-maly">&#9881; Upravit plán</a>
+                    <button type="button" class="tlacitko tlacitko-sekundarni tlacitko-maly sablona-modal-zavrit-btn">Zavřít</button>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endfor %}
+
+{% for s in systemove_sablony %}
+    {% if s.cviky %}
+        <div class="sablona-modal-pozadi skryto" id="modal-sys-{{ s.id }}" role="dialog" aria-modal="true">
+            <div class="sablona-modal-okno">
+                <div class="sablona-modal-hlavicka">
+                    <div>
+                        <span class="dash-kicker">{{ s.focus or "Full Body" }} &middot; Pauza {{ s.rest_seconds }} s</span>
+                        <h3 class="sablona-modal-titulek">{{ s.name }}</h3>
+                    </div>
+                    <button type="button" class="sablona-modal-zavrit" aria-label="Zavřít okno">&times;</button>
+                </div>
+
+                {% if s.description %}
+                    <p class="napoveda">{{ s.description }}</p>
+                {% endif %}
+
+                <ul class="sablona-cviky-seznam sablona-modal-seznam">
+                    {% for c in s.cviky %}
+                        <li class="sablona-cvik-radek">
+                            <span class="sablona-cvik-nazev">{{ loop.index }}. {{ c.name or c.exercise_name }}</span>
+                            <span class="sablona-cvik-param">{{ c.target_sets }}&times; {{ c.target_reps }} &middot; {{ c.target_weight_kg }} kg</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="sablona-modal-paticka">
+                    <form method="post" action="/workouts/start/{{ s.id }}" class="dash-inline-form">
+                        <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit tento trénink</button>
+                    </form>
+                    <form method="post" action="/templates/{{ s.id }}/copy" class="dash-inline-form">
+                        <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">Uložit kopii</button>
+                    </form>
+                    <button type="button" class="tlacitko tlacitko-sekundarni tlacitko-maly sablona-modal-zavrit-btn">Zavřít</button>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endfor %}
 
 <script src="{{ url_for('static', path='app.js') }}"></script>
 {% endblock %}
