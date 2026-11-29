@@ -2076,3 +2076,148 @@ select:focus,
         align-items: flex-start;
     }
 }
+
+/* =========================================================
+   PROFIL SPORTOVCE – FORMULÁŘ, PILULKY DNŮ A TDEE KARTA
+   ========================================================= */
+.profil-mrizka {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+    align-items: start;
+}
+
+.profil-karta-akcent {
+    border-top: 4px solid var(--akcent);
+    border-radius: 16px;
+}
+
+.profil-karta-tdee {
+    border-top: 4px solid var(--uspech);
+    border-radius: 16px;
+}
+
+.profil-form {
+    max-width: none;
+    margin-top: 12px;
+}
+
+.profil-form input,
+.profil-form select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #FFFFFF;
+    color: var(--text);
+}
+
+.profil-dny-fieldset {
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: #F8FAFC;
+    margin-bottom: 16px;
+}
+
+.profil-dny-fieldset legend {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--tmava);
+    padding: 0 6px;
+}
+
+.profil-dny-napoveda {
+    margin: 0 0 10px;
+    font-size: 0.84rem;
+}
+
+.profil-dny-mrizka {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profil-den-pilulka {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.profil-den-pilulka.je-zvolen {
+    background: #DBEAFE;
+    border-color: var(--akcent);
+    color: var(--tmava);
+}
+
+.profil-den-checkbox {
+    width: auto !important;
+    margin: 0;
+    accent-color: var(--akcent);
+    cursor: pointer;
+}
+
+.profil-pravy-sloupec {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.profil-tdee-cislo {
+    margin: 8px 0 6px;
+}
+
+.profil-makra-sloupce {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.profil-makro-karta {
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.profil-makro-nazev {
+    font-size: 0.78rem;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
+.profil-makro-hodnota {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.profil-makro-detail {
+    font-size: 0.74rem;
+    opacity: 0.8;
+}
+
+.profil-odkaz-pratele {
+    margin-top: 12px;
+}
+
+@media (max-width: 56rem) {
+    .profil-mrizka {
+        grid-template-columns: 1fr;
+    }
+
+    .profil-makra-sloupce {
+        grid-template-columns: 1fr;
+    }
+}

@@ -292,3 +292,13 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+
+        // 1d. Interaktivní pilulky dnů v týdnu na stránce /profile
+    document.querySelectorAll(".profil-den-checkbox").forEach((chk) => {
+        chk.addEventListener("change", () => {
+            const pilulka = chk.closest(".profil-den-pilulka");
+            if (pilulka) {
+                pilulka.classList.toggle("je-zvolen", chk.checked);
+            }
+        });
+    });

@@ -1,82 +1,142 @@
 {% extends "base.html" %}
 
-{% block titulek %}Můj profil a makra – Repify{% endblock %}
+{% block titulek %}Můj profil – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Můj profil a tréninkový rozvrh</h1>
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Nastavení sportovce</span>
+        <h1 class="dash-titulek">Můj profil a tréninkový rozvrh</h1>
+    </div>
+    <div class="dash-souhrn-odznaky">
+        <span class="dash-odznak">Streak: <strong>{{ user.current_streak or 0 }} dní</strong></span>
+        <span class="dash-odznak">Kód: <strong>{{ user.friend_code }}</strong></span>
+    </div>
+</div>
 
 {% if ulozeno %}
-    <p class="uspech">Profil a rozvrh tréninkových dnů byly úspěšně uloženy.</p>
+    <p class="uspech">Profil a rozvrh byly uloženy. Denní doporučení (TDEE) bylo přepočítáno.</p>
 {% endif %}
 
-<div class="dva-sloupce">
-    <section>
-        <h2>Tělesné parametry a cíl</h2>
-        <form method="post" action="/profile" class="formular">
-            <div class="pole">
-                <label for="height_cm">Výška (cm)</label>
-                <input id="height_cm" name="height_cm" type="number" step="0.5" min="100" max="250" value="{{ user.height_cm or 180 }}" required>
+<div class="profil-mrizka">
+    <!-- LEVÝ SLOUPEC: TĚLESNÉ PARAMETRY, CÍL A PLÁNOVANÉ DNY -->
+    <section class="karta profil-karta-akcent">
+        <span class="dash-kicker">Parametry a plán</span>
+        <h2 class="priatele-nadpis-karty">Tělesné parametry a cíl</h2>
+        <p class="napoveda">Údaje slouží k výpočtu denního energetického výdeje (TDEE) a rozvrhu tréninkových dnů.</p>
+
+        <form method="post" action="/profile" class="formular profil-form">
+            <div class="edit-dvojice-poli">
+                <div class="pole">
+                    <label for="height_cm">Výška (cm)</label>
+                    <input id="height_cm" name="height_cm" type="number" step="0.5" min="100" max="250"
+                           value="{{ user.height_cm or 175 }}" required>
+                </div>
+
+                <div class="pole">
+                    <label for="weight_kg">Tělesná hmotnost (kg)</label>
+                    <input id="weight_kg" name="weight_kg" type="number" step="0.5" min="30" max="300"
+                           value="{{ user.weight_kg or 75 }}" required>
+                </div>
             </div>
 
-            <div class="pole">
-                <label for="weight_kg">Tělesná hmotnost (kg)</label>
-                <input id="weight_kg" name="weight_kg" type="number" step="0.1" min="35" max="250" value="{{ user.weight_kg or 80 }}" required>
+            <div class="edit-dvojice-poli">
+                <div class="pole">
+                    <label for="gender">Pohlaví (pro výpočet BMR)</label>
+                    <select id="gender" name="gender">
+                        <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Muž</option>
+                        <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Žena</option>
+                    </select>
+                </div>
+
+                <div class="pole">
+                    <label for="goal">Cíl tréninku</label>
+                    <select id="goal" name="goal">
+                        <option value="maintain" {% if user.goal == 'maintain' %}selected{% endif %}>Udržování kondice</option>
+                        <option value="bulk" {% if user.goal == 'bulk' %}selected{% endif %}>Nabírání svalové hmoty (+300 kcal)</option>
+                        <option value="cut" {% if user.goal == 'cut' %}selected{% endif %}>Rýsování / redukce (-400 kcal)</option>
+                    </select>
+                </div>
             </div>
 
-            <div class="pole">
-                <label for="gender">Pohlaví (pro výpočet BMR)</label>
-                <select id="gender" name="gender">
-                    <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Muž</option>
-                    <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Žena</option>
-                </select>
-            </div>
-
-            <div class="pole">
-                <label for="goal">Cíl tréninku</label>
-                <select id="goal" name="goal">
-                    <option value="bulk" {% if user.goal == 'bulk' %}selected{% endif %}>Nabírání svalové hmoty (+300 kcal)</option>
-                    <option value="maintain" {% if user.goal == 'maintain' or not user.goal %}selected{% endif %}>Udržování kondice</option>
-                    <option value="cut" {% if user.goal == 'cut' %}selected{% endif %}>Redukce tuku (-400 kcal)</option>
-                </select>
-            </div>
-
-            <div class="pole">
-                <label>Plánované dny tréninku (Streak rozvrh)</label>
-                <div class="dny-vyber">
+            <fieldset class="pole profil-dny-fieldset">
+                <legend>Plánované dny tréninku (Streak rozvrh)</legend>
+                <p class="napoveda profil-dny-napoveda">Vyber dny, kdy běžně cvičíš – dny volna streak nekazí.</p>
+                <div class="profil-dny-mrizka">
                     {% for kod, nazev in dny_v_tydnu %}
-                        <label class="checkbox-radek">
-                            <input type="checkbox" name="days" value="{{ kod }}" {% if kod in zvolene_dny %}checked{% endif %}>
-                            {{ nazev }}
+                        <label class="profil-den-pilulka {% if kod in zvolene_dny %}je-zvolen{% endif %}">
+                            <input type="checkbox"
+                                   name="days"
+                                   value="{{ kod }}"
+                                   class="profil-den-checkbox"
+                                   {% if kod in zvolene_dny %}checked{% endif %}>
+                            <span>{{ nazev }}</span>
                         </label>
                     {% endfor %}
                 </div>
-            </div>
+            </fieldset>
 
             <button type="submit" class="tlacitko">Uložit profil a přepočítat makra</button>
         </form>
     </section>
 
-    <section>
-        <h2>Doporučený nutriční příjem (TDEE)</h2>
-        {% if makra %}
-            <div class="karta">
-                <p>Na základě tvých parametrů by tvůj denní příjem měl být:</p>
-                <p class="velke-cislo">{{ makra.kalorie }} kcal / den</p>
-                <ul>
-                    <li><strong>Bílkoviny:</strong> {{ makra.bilkoviny }} g (2,0 g / kg)</li>
-                    <li><strong>Sacharidy:</strong> {{ makra.sacharidy }} g</li>
-                    <li><strong>Tuky:</strong> {{ makra.tuky }} g (0,9 g / kg)</li>
-                </ul>
+    <!-- PRAVÝ SLOUPEC: DOPORUČENÝ PŘÍJEM (TDEE) + PROPOJENÍ S PŘÁTELI -->
+    <div class="profil-pravy-sloupec">
+        <section class="karta profil-karta-tdee">
+            <div class="dash-kpi-hlavicka">
+                <span class="dash-kicker">Výživa a regenerace</span>
+                <span class="dash-pilulka-stav trenink">Aktivní cíl</span>
             </div>
-        {% else %}
-            <p class="karta">Vyplň formulář vlevo a klikni na <strong>Uložit profil</strong>. Systém ihned spočítá tvůj kalorický příjem.</p>
-        {% endif %}
+            <h2 class="priatele-nadpis-karty">Doporučený nutriční příjem (TDEE)</h2>
 
-        <h2>Propojení s přáteli</h2>
-        <div class="karta">
-            <p>Tvůj unikátní zvací kód pro přátele:</p>
-            <p class="velke-cislo">{{ user.friend_code }}</p>
-        </div>
-    </section>
+            {% if makra %}
+                <p class="dash-kpi-cislo profil-tdee-cislo">{{ makra.kalorie }} <span>kcal / den</span></p>
+                <p class="napoveda">Odhadovaný denní příjem podle tvých tělesných parametrů a zvoleného cíle:</p>
+
+                <div class="profil-makra-sloupce">
+                    <div class="profil-makro-karta makro-b">
+                        <span class="profil-makro-nazev">Bílkoviny</span>
+                        <strong class="profil-makro-hodnota">{{ makra.bilkoviny }} g</strong>
+                        <span class="profil-makro-detail">cca 2,0 g / kg</span>
+                    </div>
+                    <div class="profil-makro-karta makro-s">
+                        <span class="profil-makro-nazev">Sacharidy</span>
+                        <strong class="profil-makro-hodnota">{{ makra.sacharidy }} g</strong>
+                        <span class="profil-makro-detail">zdroj energie</span>
+                    </div>
+                    <div class="profil-makro-karta makro-t">
+                        <span class="profil-makro-nazev">Tuky</span>
+                        <strong class="profil-makro-hodnota">{{ makra.tuky }} g</strong>
+                        <span class="profil-makro-detail">cca 0,9 g / kg</span>
+                    </div>
+                </div>
+            {% else %}
+                <p class="napoveda">Zatím chybí výška nebo hmotnost. Vyplň údaje vlevo a ulož profil pro výpočet TDEE.</p>
+            {% endif %}
+        </section>
+
+        <section class="karta profil-karta-akcent">
+            <span class="dash-kicker">Komunita</span>
+            <h2 class="priatele-nadpis-karty">Propojení s přáteli</h2>
+            <p class="napoveda">Tvůj unikátní zvací kód pro přidání do žebříčku přátel:</p>
+
+            <div class="priatele-kod-box">
+                <span class="priatele-kod-text">{{ user.friend_code }}</span>
+                <button type="button"
+                        class="tlacitko tlacitko-sekundarni tlacitko-maly"
+                        id="btn-kopirovat-kod"
+                        data-code="{{ user.friend_code }}">
+                    Kopírovat
+                </button>
+            </div>
+            <span class="priatele-kopie-stav skryto" id="priatele-kopie-stav">Kód zkopírován do schránky!</span>
+
+            <div class="profil-odkaz-pratele">
+                <a href="/friends" class="dash-upravit-odkaz">Otevřít žebříček přátel &rarr;</a>
+            </div>
+        </section>
+    </div>
 </div>
+
+<script src="{{ url_for('static', path='app.js') }}"></script>
 {% endblock %}
