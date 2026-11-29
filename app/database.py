@@ -175,7 +175,23 @@ def init_db() -> None:
             cviky,
         )
 
-        # Systémové šablony (každá má unikátní share_token, takže se bezpečně doplní jen chybějící)
+        # Odstraníme případné duplicitní systémové šablony se stejným názvem, které nemají oficiální share_token
+        conn.execute(
+            """
+            DELETE FROM workout_templates
+            WHERE user_id IS NULL
+              AND (share_token IS NULL OR share_token = '')
+              AND name IN (
+                  'Full Body 3x (Začátečník / Základ)',
+                  'Push / Pull / Legs – Push',
+                  'Push / Pull / Legs – Pull',
+                  'Lower Body & Core (Nohy a střed těla)',
+                  'Upper Body (Horní polovina těla)'
+              )
+            """
+        )
+
+        # Systémové šablony
         sablony = [
             ("Full Body 3x (Začátečník / Základ)", "Komplexní trénink celého těla 3x týdně.", "Full Body", 90, 1, "SYS-FB-3X"),
             ("Push / Pull / Legs – Push", "Tlaky na hrudník, ramena a triceps.", "Push", 90, 1, "SYS-PPL-PUSH"),
@@ -245,5 +261,17 @@ def init_db() -> None:
             """,
             polozky,
         )
+
+        # Sjednotíme výchozí váhy u systémových šablon, aby nikde nevisela zapomenutá nula u zátěžových cviků
+        for t_id, ex_ident, _, _, _, vaha in polozky:
+            if vaha > 0:
+                conn.execute(
+                    """
+                    UPDATE template_exercises
+                    SET target_weight_kg = ?
+                    WHERE template_id = ? AND exercise_id = ? AND COALESCE(target_weight_kg, 0) = 0
+                    """,
+                    (vaha, t_id, ex_ident),
+                )
 
         conn.commit()
