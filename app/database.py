@@ -149,16 +149,23 @@ def init_db() -> None:
             ],
         )
 
+        # Katalog cviků včetně typu náčiní
         cviky = [
             ("Barbell Bench Press", "Chest", "Tlak s velkou činkou vleže na rovné lavici.", 1, "barbell"),
             ("Incline Dumbbell Press", "Chest", "Tlaky s jednoručkami na šikmé lavici.", 1, "dumbbell"),
             ("Barbell Back Squat", "Legs", "Dřep s velkou činkou na zádech.", 1, "barbell"),
             ("Romanian Deadlift", "Legs", "Rumunský mrtvý tah pro zadní stranu stehen.", 1, "barbell"),
+            ("Leg Press", "Legs", "Tlaky nohama na leg pressu v plném rozsahu pohybu.", 1, "dumbbell"),
+            ("Bulgarian Split Squat", "Legs", "Bulharský dřep s jednoručkami pro stabilitu a kvadricepsy.", 1, "dumbbell"),
             ("Lat Pulldown", "Back", "Stahování horní kladky na záda.", 1, "dumbbell"),
             ("Barbell Bent-Over Row", "Back", "Přítahy velké činky v předklonu.", 1, "barbell"),
+            ("Pull-Ups", "Back", "Shyby nadhmatem s kontrolovaným spouštěním.", 0, "bodyweight"),
             ("Overhead Barbell Press", "Shoulders", "Tlaky s velkou činkou nad hlavu ve stoje.", 1, "barbell"),
             ("Dumbbell Lateral Raise", "Shoulders", "Upažování s jednoručkami pro střední část ramen.", 1, "dumbbell"),
+            ("Tricep Cable Pushdown", "Arms", "Stahování horní kladky na triceps s lokty u těla.", 1, "dumbbell"),
+            ("Barbell Bicep Curl", "Arms", "Bicepsový zdvih s velkou činkou ve stoje.", 1, "barbell"),
             ("Plank", "Core", "Výdrž na předloktí s pevným středem těla.", 0, "bodyweight"),
+            ("Hanging Leg Raises", "Core", "Přednožování ve visu pro spodní část břišních svalů.", 0, "bodyweight"),
         ]
         conn.executemany(
             """
@@ -168,59 +175,75 @@ def init_db() -> None:
             cviky,
         )
 
-        existujici_sablony = conn.execute(
-            "SELECT id, name FROM workout_templates WHERE user_id IS NULL"
-        ).fetchall()
-        if not existujici_sablony:
-            sablony = [
-                ("Full Body 3x (Začátečník / Základ)", "Komplexní trénink celého těla 3x týdně.", "Full Body", 90, 1, "SYS-FB-3X"),
-                ("Push / Pull / Legs – Push", "Tlaky na hrudník, ramena a triceps.", "Push", 90, 1, "SYS-PPL-PUSH"),
-                ("Push / Pull / Legs – Pull", "Tahové cviky na záda a biceps.", "Pull", 90, 1, "SYS-PPL-PULL"),
-            ]
-            for name, desc, focus, rest, is_pub, token in sablony:
-                conn.execute(
-                    """
-                    INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
-                    VALUES (NULL, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (name, desc, focus, rest, is_pub, token),
-                )
-
-            id_fb = conn.execute(
-                "SELECT id FROM workout_templates WHERE share_token = 'SYS-FB-3X'"
-            ).fetchone()["id"]
-            id_push = conn.execute(
-                "SELECT id FROM workout_templates WHERE share_token = 'SYS-PPL-PUSH'"
-            ).fetchone()["id"]
-            id_pull = conn.execute(
-                "SELECT id FROM workout_templates WHERE share_token = 'SYS-PPL-PULL'"
-            ).fetchone()["id"]
-
-            def ex_id(nazev: str) -> int:
-                return conn.execute("SELECT id FROM exercises WHERE name = ?", (nazev,)).fetchone()["id"]
-
-            polozky = [
-                (id_fb, ex_id("Barbell Bench Press"), 1, 3, "8-10", 40.0),
-                (id_fb, ex_id("Barbell Back Squat"), 2, 3, "8-10", 50.0),
-                (id_fb, ex_id("Barbell Bent-Over Row"), 3, 3, "8-12", 40.0),
-                (id_fb, ex_id("Overhead Barbell Press"), 4, 3, "8-12", 30.0),
-
-                (id_push, ex_id("Barbell Bench Press"), 1, 4, "6-10", 50.0),
-                (id_push, ex_id("Incline Dumbbell Press"), 2, 3, "8-12", 20.0),
-                (id_push, ex_id("Overhead Barbell Press"), 3, 3, "8-10", 35.0),
-                (id_push, ex_id("Dumbbell Lateral Raise"), 4, 4, "12-15", 10.0),
-
-                (id_pull, ex_id("Barbell Bent-Over Row"), 1, 4, "8-10", 45.0),
-                (id_pull, ex_id("Lat Pulldown"), 2, 3, "8-12", 45.0),
-                (id_pull, ex_id("Romanian Deadlift"), 3, 3, "8-10", 60.0),
-            ]
-            conn.executemany(
+        # Systémové šablony (každá má unikátní share_token, takže se bezpečně doplní jen chybějící)
+        sablony = [
+            ("Full Body 3x (Začátečník / Základ)", "Komplexní trénink celého těla 3x týdně.", "Full Body", 90, 1, "SYS-FB-3X"),
+            ("Push / Pull / Legs – Push", "Tlaky na hrudník, ramena a triceps.", "Push", 90, 1, "SYS-PPL-PUSH"),
+            ("Push / Pull / Legs – Pull", "Tahové cviky na záda, zadní delty a biceps.", "Pull", 90, 1, "SYS-PPL-PULL"),
+            ("Lower Body & Core (Nohy a střed těla)", "Silový trénink dolní poloviny těla a břicha.", "Legs", 120, 1, "SYS-LEGS-CORE"),
+            ("Upper Body (Horní polovina těla)", "Vyvážený rozpis pro prsa, záda, ramena i paže.", "Upper Body", 90, 1, "SYS-UPPER-BODY"),
+        ]
+        for name, desc, focus, rest, is_pub, token in sablony:
+            conn.execute(
                 """
-                INSERT OR IGNORE INTO template_exercises
-                    (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT OR IGNORE INTO workout_templates
+                    (user_id, name, description, focus, rest_seconds, is_public, share_token)
+                VALUES (NULL, ?, ?, ?, ?, ?, ?)
                 """,
-                polozky,
+                (name, desc, focus, rest, is_pub, token),
             )
+
+        def tpl_id(token: str) -> int:
+            return conn.execute(
+                "SELECT id FROM workout_templates WHERE share_token = ?", (token,)
+            ).fetchone()["id"]
+
+        def ex_id(nazev: str) -> int:
+            return conn.execute(
+                "SELECT id FROM exercises WHERE name = ?", (nazev,)
+            ).fetchone()["id"]
+
+        polozky = [
+            # 1. Full Body 3x
+            (tpl_id("SYS-FB-3X"), ex_id("Barbell Bench Press"), 1, 3, "8-10", 40.0),
+            (tpl_id("SYS-FB-3X"), ex_id("Barbell Back Squat"), 2, 3, "8-10", 50.0),
+            (tpl_id("SYS-FB-3X"), ex_id("Barbell Bent-Over Row"), 3, 3, "8-12", 40.0),
+            (tpl_id("SYS-FB-3X"), ex_id("Overhead Barbell Press"), 4, 3, "8-12", 30.0),
+
+            # 2. Push
+            (tpl_id("SYS-PPL-PUSH"), ex_id("Barbell Bench Press"), 1, 4, "6-10", 50.0),
+            (tpl_id("SYS-PPL-PUSH"), ex_id("Incline Dumbbell Press"), 2, 3, "8-12", 20.0),
+            (tpl_id("SYS-PPL-PUSH"), ex_id("Overhead Barbell Press"), 3, 3, "8-10", 35.0),
+            (tpl_id("SYS-PPL-PUSH"), ex_id("Dumbbell Lateral Raise"), 4, 4, "12-15", 10.0),
+            (tpl_id("SYS-PPL-PUSH"), ex_id("Tricep Cable Pushdown"), 5, 3, "10-12", 25.0),
+
+            # 3. Pull
+            (tpl_id("SYS-PPL-PULL"), ex_id("Barbell Bent-Over Row"), 1, 4, "8-10", 45.0),
+            (tpl_id("SYS-PPL-PULL"), ex_id("Lat Pulldown"), 2, 3, "8-12", 45.0),
+            (tpl_id("SYS-PPL-PULL"), ex_id("Pull-Ups"), 3, 3, "6-10", 0.0),
+            (tpl_id("SYS-PPL-PULL"), ex_id("Barbell Bicep Curl"), 4, 3, "10-12", 25.0),
+
+            # 4. Lower Body & Core
+            (tpl_id("SYS-LEGS-CORE"), ex_id("Barbell Back Squat"), 1, 4, "6-10", 60.0),
+            (tpl_id("SYS-LEGS-CORE"), ex_id("Romanian Deadlift"), 2, 3, "8-10", 60.0),
+            (tpl_id("SYS-LEGS-CORE"), ex_id("Leg Press"), 3, 3, "10-12", 100.0),
+            (tpl_id("SYS-LEGS-CORE"), ex_id("Hanging Leg Raises"), 4, 3, "10-15", 0.0),
+
+            # 5. Upper Body
+            (tpl_id("SYS-UPPER-BODY"), ex_id("Barbell Bench Press"), 1, 3, "8-10", 45.0),
+            (tpl_id("SYS-UPPER-BODY"), ex_id("Lat Pulldown"), 2, 3, "8-12", 45.0),
+            (tpl_id("SYS-UPPER-BODY"), ex_id("Overhead Barbell Press"), 3, 3, "8-10", 30.0),
+            (tpl_id("SYS-UPPER-BODY"), ex_id("Dumbbell Lateral Raise"), 4, 3, "12-15", 10.0),
+            (tpl_id("SYS-UPPER-BODY"), ex_id("Barbell Bicep Curl"), 5, 2, "10-12", 25.0),
+            (tpl_id("SYS-UPPER-BODY"), ex_id("Tricep Cable Pushdown"), 6, 2, "10-12", 25.0),
+        ]
+        conn.executemany(
+            """
+            INSERT OR IGNORE INTO template_exercises
+                (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            polozky,
+        )
 
         conn.commit()

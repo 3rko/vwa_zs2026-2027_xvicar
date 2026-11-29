@@ -25,7 +25,7 @@
     <p class="uspech">Nový tréninkový plán byl vytvořen.</p>
 {% endif %}
 
-<!-- ROZBALOVACÍ KARTA PRO VYTVOŘENÍ NOVÉHO PLÁNU (v základu skrytá) -->
+<!-- ROZBALOVACÍ KARTA PRO VYTVOŘENÍ NOVÉHO PLÁNU -->
 <section class="karta sablony-tvorba-karta skryto" id="sekce-nova-sablona">
     <div class="dash-karta-top">
         <div>
@@ -76,23 +76,34 @@
     {% if moje_sablony %}
         <div class="dash-sablony-mrizka">
             {% for s in moje_sablony %}
-                <article class="dash-sablona-karta sablona-detail-karta">
+                {% set focus_lower = (s.focus or 'full') | lower %}
+                {% set tema = 'legs' if 'leg' in focus_lower or 'lower' in focus_lower else ('pull' if 'pull' in focus_lower else ('push' if 'push' in focus_lower or 'upper' in focus_lower else 'full')) %}
+                {% set celkem_serii = s.cviky | sum(attribute='target_sets') %}
+
+                <article class="dash-sablona-karta sablona-detail-karta tema-{{ tema }}">
                     <div>
                         <div class="dash-sablona-top">
-                            <span class="dash-zamereni-stit">{{ s.focus or "Full Body" }}</span>
+                            <span class="dash-zamereni-stit stit-{{ tema }}">{{ s.focus or "Full Body" }}</span>
                             <span class="dash-sablona-meta">Pauza {{ s.rest_seconds }} s</span>
                         </div>
+
                         <h3 class="dash-sablona-nazev sablona-nadpis-odsazeny">{{ s.name }}</h3>
                         {% if s.description %}
                             <p class="dash-sablona-popis">{{ s.description }}</p>
                         {% endif %}
 
+                        <div class="sablona-stat-pruh">
+                            <span><strong>{{ s.cviky | length }}</strong> cviků</span>
+                            <span>&middot;</span>
+                            <span><strong>{{ celkem_serii }}</strong> sérií celkem</span>
+                        </div>
+
                         {% if s.cviky %}
                             <ul class="sablona-cviky-seznam">
                                 {% for c in s.cviky %}
-                                    <li>
-                                        <strong>{{ c.name or c.exercise_name }}</strong>
-                                        <span>&mdash; {{ c.target_sets }}&times; {{ c.target_reps }} ({{ c.target_weight_kg }} kg)</span>
+                                    <li class="sablona-cvik-radek">
+                                        <span class="sablona-cvik-nazev">{{ c.name or c.exercise_name }}</span>
+                                        <span class="sablona-cvik-param">{{ c.target_sets }}&times; {{ c.target_reps }} &middot; {{ c.target_weight_kg }} kg</span>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -101,7 +112,7 @@
                         {% endif %}
                     </div>
 
-                    <div class="dash-sablona-akce">
+                    <div class="dash-sablona-akce sablona-paticka-akce">
                         <form method="post" action="/workouts/start/{{ s.id }}" class="dash-inline-form">
                             <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit trénink</button>
                         </form>
@@ -126,30 +137,41 @@
 
     <div class="dash-sablony-mrizka">
         {% for s in systemove_sablony %}
-            <article class="dash-sablona-karta sablona-detail-karta">
+            {% set focus_lower = (s.focus or 'full') | lower %}
+            {% set tema = 'legs' if 'leg' in focus_lower or 'lower' in focus_lower else ('pull' if 'pull' in focus_lower else ('push' if 'push' in focus_lower or 'upper' in focus_lower else 'full')) %}
+            {% set celkem_serii = s.cviky | sum(attribute='target_sets') %}
+
+            <article class="dash-sablona-karta sablona-detail-karta tema-{{ tema }}">
                 <div>
                     <div class="dash-sablona-top">
-                        <span class="dash-zamereni-stit">{{ s.focus or "Full Body" }}</span>
+                        <span class="dash-zamereni-stit stit-{{ tema }}">{{ s.focus or "Full Body" }}</span>
                         <span class="dash-sablona-meta">Pauza {{ s.rest_seconds }} s</span>
                     </div>
+
                     <h3 class="dash-sablona-nazev sablona-nadpis-odsazeny">{{ s.name }}</h3>
                     {% if s.description %}
                         <p class="dash-sablona-popis">{{ s.description }}</p>
                     {% endif %}
 
+                    <div class="sablona-stat-pruh">
+                        <span><strong>{{ s.cviky | length }}</strong> cviků</span>
+                        <span>&middot;</span>
+                        <span><strong>{{ celkem_serii }}</strong> sérií celkem</span>
+                    </div>
+
                     {% if s.cviky %}
                         <ul class="sablona-cviky-seznam">
                             {% for c in s.cviky %}
-                                <li>
-                                    <strong>{{ c.name or c.exercise_name }}</strong>
-                                    <span>&mdash; {{ c.target_sets }}&times; {{ c.target_reps }} ({{ c.target_weight_kg }} kg)</span>
+                                <li class="sablona-cvik-radek">
+                                    <span class="sablona-cvik-nazev">{{ c.name or c.exercise_name }}</span>
+                                    <span class="sablona-cvik-param">{{ c.target_sets }}&times; {{ c.target_reps }} &middot; {{ c.target_weight_kg }} kg</span>
                                 </li>
                             {% endfor %}
                         </ul>
                     {% endif %}
                 </div>
 
-                <div class="dash-sablona-akce">
+                <div class="dash-sablona-akce sablona-paticka-akce">
                     <form method="post" action="/workouts/start/{{ s.id }}" class="dash-inline-form">
                         <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit trénink</button>
                     </form>

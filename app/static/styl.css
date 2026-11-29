@@ -1442,3 +1442,98 @@ footer {
         justify-content: flex-start;
     }
 }
+
+/* =========================================================
+   OŽIVENÉ KARTY TRÉNINKOVÝCH ŠABLON
+   ========================================================= */
+.sablona-detail-karta {
+    border-top: 5px solid var(--tmava);
+    background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.sablona-detail-karta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(11, 37, 69, 0.12);
+}
+
+.sablona-detail-karta.tema-full {
+    border-top-color: #0284C7;
+}
+
+.sablona-detail-karta.tema-push {
+    border-top-color: #2563EB;
+}
+
+.sablona-detail-karta.tema-pull {
+    border-top-color: #16A34A;
+}
+
+.sablona-detail-karta.tema-legs {
+    border-top-color: #D97706;
+}
+
+.stit-full {
+    background: #E0F2FE;
+    color: #075985;
+}
+
+.stit-push {
+    background: #DBEAFE;
+    color: #1E40AF;
+}
+
+.stit-pull {
+    background: #DCFCE7;
+    color: #14532D;
+}
+
+.stit-legs {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.sablona-stat-pruh {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 6px 10px;
+    background: #F1F5F9;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: var(--tmava);
+}
+
+.sablona-cviky-seznam {
+    padding: 10px 0 0;
+    gap: 5px;
+}
+
+.sablona-cvik-radek {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    font-size: 0.84rem;
+}
+
+.sablona-cvik-nazev {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.sablona-cvik-param {
+    font-size: 0.79rem;
+    color: var(--tlumeny);
+    white-space: nowrap;
+}
+
+.sablona-paticka-akce {
+    padding-top: 10px;
+    border-top: 1px solid #E2E8F0;
+}
