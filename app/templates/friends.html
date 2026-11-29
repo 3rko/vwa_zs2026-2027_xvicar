@@ -3,7 +3,16 @@
 {% block titulek %}Přátelé a žebříček – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Přátelé a žebříček streaku</h1>
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Komunita a motivace</span>
+        <h1 class="dash-titulek">Přátelé a žebříček streaku</h1>
+    </div>
+    <div class="dash-souhrn-odznaky">
+        <span class="dash-odznak">V žebříčku: <strong>{{ zebricek | length }}</strong></span>
+        <span class="dash-odznak">Tvůj streak: <strong>{{ user.current_streak or 0 }} dní</strong></span>
+    </div>
+</div>
 
 {% if zprava %}
     <p class="uspech">{{ zprava }}</p>
@@ -13,16 +22,31 @@
     <p class="chyba">{{ chyba }}</p>
 {% endif %}
 
+<!-- DVA HORNÍ BOXY: KÓD PŘÍTELE + PŘIDÁNÍ PŘÍTELE -->
 <div class="dva-sloupce">
-    <section class="karta">
-        <h2>Tvůj kód přítele</h2>
-        <p>Sdílej tento kód se spolužáky nebo kamarády z posilovny:</p>
-        <p class="velke-cislo">{{ user.friend_code }}</p>
+    <section class="karta priatele-karta-akcent">
+        <span class="dash-kicker">Sdílení profilu</span>
+        <h2 class="priatele-nadpis-karty">Tvůj kód přítele</h2>
+        <p class="napoveda">Sdílej tento kód se spolužáky nebo kamarády z posilovny, aby si tě mohli přidat.</p>
+
+        <div class="priatele-kod-box">
+            <span class="priatele-kod-text" id="muj-kod-pritele">{{ user.friend_code }}</span>
+            <button type="button"
+                    class="tlacitko tlacitko-sekundarni tlacitko-maly"
+                    id="btn-kopirovat-kod"
+                    data-code="{{ user.friend_code }}">
+                Kopírovat
+            </button>
+        </div>
+        <span class="priatele-kopie-stav skryto" id="priatele-kopie-stav">Kód zkopírován do schránky!</span>
     </section>
 
-    <section class="karta">
-        <h2>Přidat přítele podle kódu</h2>
-        <form method="post" action="/friends/add" class="formular">
+    <section class="karta priatele-karta-akcent">
+        <span class="dash-kicker">Nové spojení</span>
+        <h2 class="priatele-nadpis-karty">Přidat přítele podle kódu</h2>
+        <p class="napoveda">Zadej kód kamaráda a porovnávejte své denní série i tréninkovou konzistenci.</p>
+
+        <form method="post" action="/friends/add" class="formular priatele-form">
             <div class="pole">
                 <label for="friend_code">Kód přítele</label>
                 <input id="friend_code" name="friend_code" type="text" placeholder="Např. REP-1A2B3C" required>
@@ -32,61 +56,79 @@
     </section>
 </div>
 
+<!-- PŘÍCHOZÍ ŽÁDOSTI O PŘÁTELSTVÍ -->
 {% if zadosti %}
-    <h2>Příchozí žádosti o přátelství</h2>
-    <div class="tabulka-obal">
-        <table>
-            <thead>
-                <tr>
-                    <th>Uživatel</th>
-                    <th>Streak</th>
-                    <th>Akce</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for z in zadosti %}
-                    <tr>
-                        <td><strong>{{ z.username }}</strong></td>
-                        <td>{{ z.current_streak }}</td>
-                        <td class="akce-bunka">
-                            <form method="post" action="/friends/{{ z.id }}/accept" class="inline-form">
-                                <button type="submit" class="tlacitko tlacitko-maly">Přijmout</button>
-                            </form>
-                            <form method="post" action="/friends/{{ z.id }}/decline" class="inline-form">
-                                <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">Odmítnout</button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    <section class="dash-sekce">
+        <div class="dash-sekce-hlavicka">
+            <div>
+                <h2>Příchozí žádosti o přátelství ({{ zadosti | length }})</h2>
+                <p class="napoveda">Potvrzením žádosti zařadíš sportovce do svého žebříčku.</p>
+            </div>
+        </div>
+
+        <div class="priatele-zadosti-seznam">
+            {% for z in zadosti %}
+                <article class="hist-karta">
+                    <div class="hist-karta-levy">
+                        <h3 class="hist-nazev">{{ z.username }}</h3>
+                        <span class="hist-datum-pill">Streak: {{ z.current_streak or 0 }} dní</span>
+                    </div>
+                    <div class="dash-sablona-akce">
+                        <form method="post" action="/friends/{{ z.id }}/accept" class="dash-inline-form">
+                            <button type="submit" class="tlacitko tlacitko-maly">Přijmout</button>
+                        </form>
+                        <form method="post" action="/friends/{{ z.id }}/decline" class="dash-inline-form">
+                            <button type="submit" class="tlacitko tlacitko-maly edit-btn-odebrat">Odmítnout</button>
+                        </form>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
 {% endif %}
 
-<h2>Žebříček podle aktuálního streaku</h2>
-<div class="tabulka-obal">
-    <table>
-        <thead>
-            <tr>
-                <th>Pořadí</th>
-                <th>Sportovec</th>
-                <th>Aktuální streak (dny)</th>
-                <th>Poslední trénink</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for radek in zebricek %}
-                <tr class="{% if radek.je_ja %}splneny-radek{% endif %}">
-                    <td><strong>#{{ loop.index }}</strong></td>
-                    <td>
-                        <strong>{{ radek.username }}</strong>
-                        {% if radek.je_ja %}<em>(ty)</em>{% endif %}
-                    </td>
-                    <td><strong>{{ radek.current_streak }}</strong></td>
-                    <td>{{ radek.last_streak_date or "Zatím žádný" }}</td>
-                </tr>
+<!-- ŽEBŘÍČEK PODLE AKTUÁLNÍHO STREAKU -->
+<section class="dash-sekce">
+    <div class="dash-sekce-hlavicka">
+        <div>
+            <h2>Žebříček podle aktuálního streaku</h2>
+            <p class="napoveda">Pořadí podle délky nepřerušené tréninkové série.</p>
+        </div>
+    </div>
+
+    {% if zebricek %}
+        <div class="priatele-zebricek-seznam">
+            {% for clen in zebricek %}
+                <article class="priatele-radek {% if clen.id == user.id %}je-ja{% endif %} {% if loop.index == 1 %}je-prvni{% endif %}">
+                    <div class="priatele-radek-levy">
+                        <span class="priatele-poradi-medaile poradi-{{ loop.index if loop.index <= 3 else 'ostatni' }}">
+                            #{{ loop.index }}
+                        </span>
+                        <div>
+                            <h3 class="priatele-jmeno">
+                                {{ clen.username }}
+                                {% if clen.id == user.id %}
+                                    <span class="priatele-ja-stit">Ty</span>
+                                {% endif %}
+                            </h3>
+                            <span class="priatele-posledni">
+                                Poslední trénink: <strong>{{ clen.last_streak_date or "Zatím žádný" }}</strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="priatele-radek-pravy">
+                        <span class="priatele-streak-odznak">
+                            {{ clen.current_streak or 0 }} {{ "den" if (clen.current_streak or 0) == 1 else ("dny" if (clen.current_streak or 0) in [2, 3, 4] else "dní") }}
+                        </span>
+                    </div>
+                </article>
             {% endfor %}
-        </tbody>
-    </table>
-</div>
+        </div>
+    {% else %}
+        <p class="napoveda">Zatím tu nikdo není. Pozvi kamarády pomocí svého kódu nahoře.</p>
+    {% endif %}
+</section>
+
+<script src="{{ url_for('static', path='app.js') }}"></script>
 {% endblock %}

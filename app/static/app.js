@@ -269,3 +269,26 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 });
+
+    // 1c. Kopírování kódu přítele do schránky na stránce /friends
+    const btnKopirovatKod = document.getElementById("btn-kopirovat-kod");
+    const priateleKopieStav = document.getElementById("priatele-kopie-stav");
+    if (btnKopirovatKod) {
+        btnKopirovatKod.addEventListener("click", async () => {
+            const kod = btnKopirovatKod.dataset.code || "";
+            if (!kod) return;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(kod);
+                }
+            } catch (_) {
+                // Fallback pro starší kontexty
+            }
+            if (priateleKopieStav) {
+                priateleKopieStav.classList.remove("skryto");
+                setTimeout(() => {
+                    priateleKopieStav.classList.add("skryto");
+                }, 2200);
+            }
+        });
+    }
