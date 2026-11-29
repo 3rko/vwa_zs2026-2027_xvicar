@@ -120,6 +120,59 @@ def serie_v_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> list[
         SELECT ws.id, ws.workout_log_id, ws.exercise_id, ws.set_number,
                ws.weight_kg, ws.reps, ws.is_completed,
                e.name AS exercise_name, e.muscle_group, e.is_weighted,
+               COALESCE(e.description, '') AS exercise_description,
+               COALESCE(te.order_index, 999) AS order_index,
+               COALESCE(te.target_reps, '8-12') AS target_reps
+        FROM workout_sets ws
+        JOIN exercises e ON e.id = ws.exercise_id
+        LEFT JOIN workout_logs wl ON wl.id = ws.workout_log_id
+        LEFT JOIN template_exercises te
+               ON te.template_id = wl.template_id AND te.exercise_id = ws.exercise_id
+        WHERE ws.workout_log_id = ?
+        ORDER BY order_index ASC, e.id ASC, ws.set_number ASC
+        """,
+        (log_id,),
+    ).fetchall()
+
+    seskupeno: dict[int, dict] = {}
+    for r in radky:
+        ex_id = r["exercise_id"]
+        if ex_id not in seskupeno:
+            posledni = db.execute(
+                """
+                SELECT ws.weight_kg, ws.reps
+                FROM workout_sets ws
+                JOIN workout_logs wl ON wl.id = ws.workout_log_id
+                WHERE wl.user_id = ?
+                  AND wl.status = 'completed'
+                  AND ws.exercise_id = ?
+                  AND ws.is_completed = 1
+                ORDER BY wl.end_time DESC, ws.set_number DESC
+                LIMIT 1
+                """,
+                (user_id, ex_id),
+            ).fetchone()
+
+            seskupeno[ex_id] = {
+                "exercise_id": ex_id,
+                "exercise_name": r["exercise_name"],
+                "exercise_description": r["exercise_description"],
+                "muscle_group": r["muscle_group"],
+                "is_weighted": r["is_weighted"],
+                "target_reps": r["target_reps"],
+                "posledni_vykon": posledni,
+                "serie": [],
+            }
+        seskupeno[ex_id]["serie"].append(r)
+
+    return list(seskupeno.values())
+
+    """Vrátí všechny série v tréninku seskupené podle cviku v pořadí šablony."""
+    radky = db.execute(
+        """
+        SELECT ws.id, ws.workout_log_id, ws.exercise_id, ws.set_number,
+               ws.weight_kg, ws.reps, ws.is_completed,
+               e.name AS exercise_name, e.muscle_group, e.is_weighted,
                COALESCE(te.order_index, 999) AS order_index,
                COALESCE(te.target_reps, '8-12') AS target_reps
         FROM workout_sets ws

@@ -1,57 +1,56 @@
 document.addEventListener("DOMContentLoaded", () => {
-    // 1. Odpočet pauzy (Rest Timer)
-    const panel = document.getElementById("panel-odpoctu");
-    const displej = document.getElementById("casovac-displej");
-    const vstupMin = document.getElementById("casovac-minuty");
-    const vstupSek = document.getElementById("casovac-sekundy");
-    const btnNastavit = document.getElementById("btn-nastavit-cas");
-    const btnToggle = document.getElementById("btn-toggle-timer");
-    const btnMinus15 = document.getElementById("btn-minus-15");
-    const btnPlus15 = document.getElementById("btn-plus-15");
-    const btnSkip = document.getElementById("btn-skip-timer");
+    const displej = document.getElementById("mobil-displej");
+    const obrCvik = document.getElementById("obrazovka-cvik");
+    const obrPauza = document.getElementById("obrazovka-pauza");
+    const btnPozastavit = document.getElementById("m-btn-pozastavit");
+    const btnPreskocit = document.getElementById("m-btn-preskocit");
 
-    let zbyvaSekund = panel ? parseInt(panel.dataset.defaultSeconds || "90", 10) : 90;
-    let bezi = false;
+    const elMin = document.getElementById("m-min");
+    const elSek = document.getElementById("m-sek");
+    const minUp = document.getElementById("m-min-up");
+    const minDown = document.getElementById("m-min-down");
+    const sekUp = document.getElementById("m-sek-up");
+    const sekDown = document.getElementById("m-sek-down");
+
+    const vychoziSekundy = displej ? parseInt(displej.dataset.defaultSeconds || "90", 10) : 90;
+    let zbyvaSekund = vychoziSekundy;
     let intervalId = null;
 
-    function synchronizujPoleCasu() {
-        if (!vstupMin || !vstupSek) return;
-        const bezpecne = Math.max(0, zbyvaSekund);
-        vstupMin.value = Math.floor(bezpecne / 60);
-        vstupSek.value = bezpecne % 60;
+    function zobrazPauzu() {
+        if (obrCvik) obrCvik.classList.add("skryto");
+        if (obrPauza) obrPauza.classList.remove("skryto");
+        if (btnPozastavit) btnPozastavit.classList.add("skryto");
+        if (btnPreskocit) btnPreskocit.classList.remove("skryto");
     }
 
-    function vykresliCas() {
-        if (!displej) return;
-        if (zbyvaSekund <= 0) {
-            displej.textContent = "00:00 – Pauza u konce!";
-            synchronizujPoleCasu();
-            return;
-        }
-        const minuty = Math.floor(zbyvaSekund / 60);
-        const sekundy = zbyvaSekund % 60;
-        const mm = String(minuty).padStart(2, "0");
-        const ss = String(sekundy).padStart(2, "0");
-        displej.textContent = `${mm}:${ss}`;
-        synchronizujPoleCasu();
-    }
-
-    function zastavInterval() {
+    function zobrazCvik() {
         if (intervalId !== null) {
             clearInterval(intervalId);
             intervalId = null;
         }
-        bezi = false;
-        if (btnToggle) btnToggle.textContent = "Pokračovat";
+        if (obrPauza) obrPauza.classList.add("skryto");
+        if (obrCvik) obrCvik.classList.remove("skryto");
+        if (btnPreskocit) btnPreskocit.classList.add("skryto");
+        if (btnPozastavit) btnPozastavit.classList.remove("skryto");
     }
 
-    function spustInterval() {
-        zastavInterval();
-        if (zbyvaSekund <= 0) {
-            zbyvaSekund = panel ? parseInt(panel.dataset.defaultSeconds || "90", 10) : 90;
+    function vykresliCas() {
+        const safe = Math.max(0, zbyvaSekund);
+        const min = Math.floor(safe / 60);
+        const sek = safe % 60;
+        if (elMin) elMin.textContent = String(min).padStart(2, "0");
+        if (elSek) elSek.textContent = String(sek).padStart(2, "0");
+    }
+
+    function spustOdpocet() {
+        if (intervalId !== null) {
+            clearInterval(intervalId);
+            intervalId = null;
         }
-        bezi = true;
-        if (btnToggle) btnToggle.textContent = "Pozastavit";
+        if (zbyvaSekund <= 0) {
+            zbyvaSekund = vychoziSekundy;
+        }
+        zobrazPauzu();
         vykresliCas();
 
         intervalId = setInterval(() => {
@@ -59,98 +58,110 @@ document.addEventListener("DOMContentLoaded", () => {
             vykresliCas();
             if (zbyvaSekund <= 0) {
                 zbyvaSekund = 0;
-                zastavInterval();
+                zobrazCvik();
             }
         }, 1000);
     }
 
-    if (btnToggle) {
-        btnToggle.addEventListener("click", () => {
-            if (bezi) {
-                zastavInterval();
-            } else {
-                spustInterval();
-            }
-        });
-    }
+    if (minUp) minUp.addEventListener("click", () => { zbyvaSekund += 60; vykresliCas(); });
+    if (minDown) minDown.addEventListener("click", () => { zbyvaSekund = Math.max(0, zbyvaSekund - 60); vykresliCas(); });
+    if (sekUp) sekUp.addEventListener("click", () => { zbyvaSekund += 15; vykresliCas(); });
+    if (sekDown) sekDown.addEventListener("click", () => { zbyvaSekund = Math.max(0, zbyvaSekund - 15); vykresliCas(); });
 
-    if (btnNastavit) {
-        btnNastavit.addEventListener("click", () => {
-            const min = Math.max(0, parseInt(vstupMin ? vstupMin.value : "0", 10) || 0);
-            const sek = Math.max(0, Math.min(59, parseInt(vstupSek ? vstupSek.value : "0", 10) || 0));
-            zbyvaSekund = min * 60 + sek;
-            vykresliCas();
-        });
-    }
-
-    if (btnMinus15) {
-        btnMinus15.addEventListener("click", () => {
-            zbyvaSekund = Math.max(0, zbyvaSekund - 15);
-            vykresliCas();
-        });
-    }
-
-    if (btnPlus15) {
-        btnPlus15.addEventListener("click", () => {
-            zbyvaSekund += 15;
-            vykresliCas();
-        });
-    }
-
-    if (btnSkip) {
-        btnSkip.addEventListener("click", () => {
+    if (btnPreskocit) {
+        btnPreskocit.addEventListener("click", () => {
             zbyvaSekund = 0;
-            zastavInterval();
-            if (panel) panel.classList.add("skryto");
+            zobrazCvik();
+        });
+    }
+
+    if (btnPozastavit) {
+        btnPozastavit.addEventListener("click", () => {
+            zbyvaSekund = vychoziSekundy;
+            spustOdpocet();
         });
     }
 
     vykresliCas();
-    if (panel && panel.dataset.autostart === "1") {
-        panel.classList.remove("skryto");
-        spustInterval();
+    if (displej && displej.dataset.autostart === "1") {
+        spustOdpocet();
     }
 
-    // 2. Rychlé přeskočení na jiný cvik (např. obsazený stroj)
-    const vyberCviku = document.getElementById("vyber-cviku");
-    if (vyberCviku) {
-        vyberCviku.addEventListener("change", () => {
-            const logId = vyberCviku.dataset.logId;
-            const cilStep = vyberCviku.value;
-            window.location.href = `/workouts/active/${logId}?step=${cilStep}`;
+    // Rozbalovací menu cviků
+    const roletkaBtn = document.getElementById("mobil-roletka-btn");
+    const roletkaMenu = document.getElementById("mobil-roletka-menu");
+    if (roletkaBtn && roletkaMenu) {
+        roletkaBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const otevreno = !roletkaMenu.classList.contains("skryto");
+            roletkaMenu.classList.toggle("skryto", otevreno);
+            roletkaBtn.setAttribute("aria-expanded", String(!otevreno));
+        });
+        document.addEventListener("click", () => {
+            roletkaMenu.classList.add("skryto");
+            roletkaBtn.setAttribute("aria-expanded", "false");
         });
     }
 
-    // 3. Kalkulačka kotoučů na 20kg osu
-    const vstupVaha = document.getElementById("cilova-vaha");
-    const vystupKotouce = document.getElementById("vypocet-kotoucu");
-    const dostupneKotouce = [25, 20, 15, 10, 5, 2.5, 1.25];
+    // Kalkulačka kotoučů na 20kg osu
+    const kotouce = [25, 20, 15, 10, 5, 2.5, 1.25];
 
-    function spocitejKotouce() {
-        if (!vstupVaha || !vystupKotouce) return;
-        const celkem = parseFloat(vstupVaha.value);
-        if (isNaN(celkem) || celkem <= 20) {
-            vystupKotouce.innerHTML = "Pouze samotná osa (20 kg) nebo zadej váhu nad 20 kg.";
-            return;
+    function rozpisKotoucu(vahaCelkem) {
+        const v = parseFloat(vahaCelkem);
+        if (isNaN(v) || v <= 20) {
+            return "Pouze samotná osa (20 kg)";
         }
-
-        let naStranu = (celkem - 20) / 2;
-        const rozpis = [];
-
-        for (const kotouc of dostupneKotouce) {
-            const pocet = Math.floor(naStranu / kotouc);
-            if (pocet > 0) {
-                rozpis.push(`${pocet}× ${kotouc} kg`);
-                naStranu = +(naStranu - pocet * kotouc).toFixed(2);
+        let naStranu = (v - 20) / 2;
+        const casti = [];
+        for (const k of kotouce) {
+            const cnt = Math.floor(naStranu / k);
+            if (cnt > 0) {
+                casti.push(`${cnt}× ${k} kg`);
+                naStranu = +(naStranu - cnt * k).toFixed(2);
             }
         }
-
-        const textKotoucu = rozpis.length > 0 ? rozpis.join(", ") : "jen osa";
-        vystupKotouce.innerHTML = `Na každou stranu (${((celkem - 20) / 2).toFixed(2)} kg): <strong>${textKotoucu}</strong>`;
+        return casti.length > 0 ? `Kotouče na stranu: ${casti.join(", ")}` : "Pouze samotná osa (20 kg)";
     }
 
-    if (vstupVaha) {
-        vstupVaha.addEventListener("input", spocitejKotouce);
-        spocitejKotouce();
+    const inputVaha = document.getElementById("m-vaha");
+    const pruhKotouce = document.getElementById("mobil-kotouce");
+    const textKotouce = document.getElementById("mobil-kotouce-text");
+
+    function obnovKotouce() {
+        if (!inputVaha || !pruhKotouce || !textKotouce) return;
+        const maZatez = pruhKotouce.dataset.isWeighted === "1";
+        const val = parseFloat(inputVaha.value);
+        if (!maZatez || isNaN(val) || val <= 0) {
+            pruhKotouce.classList.add("skryto");
+            return;
+        }
+        pruhKotouce.classList.remove("skryto");
+        textKotouce.textContent = rozpisKotoucu(val);
     }
+
+    if (inputVaha) {
+        inputVaha.addEventListener("input", obnovKotouce);
+        obnovKotouce();
+    }
+
+    const pruhPauzaKotouce = document.getElementById("mobil-kotouce-pauza");
+    const textPauzaKotouce = document.getElementById("mobil-kotouce-pauza-text");
+    if (pruhPauzaKotouce && textPauzaKotouce) {
+        textPauzaKotouce.textContent = rozpisKotoucu(pruhPauzaKotouce.dataset.vaha || "0");
+    }
+
+    // Krokovací tlačítka - / +
+    document.querySelectorAll(".mobil-krok-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const cil = document.getElementById(btn.dataset.target);
+            if (!cil) return;
+            const delta = parseFloat(btn.dataset.delta || "1");
+            const aktualni = parseFloat(cil.value) || 0;
+            const dalsi = Math.max(0, +(aktualni + delta).toFixed(1));
+            cil.value = btn.dataset.target === "m-opakovani" ? Math.round(dalsi) : dalsi;
+            if (btn.dataset.target === "m-vaha") {
+                obnovKotouce();
+            }
+        });
+    });
 });

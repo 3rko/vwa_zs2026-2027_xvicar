@@ -44,9 +44,30 @@ def aktivni_trenink(
     if pocet_cviku == 0:
         aktualni_step = 0
         aktualni_blok = None
+        aktualni_serie = None
+        aktualni_set_idx = 0
+        zbyle_sety = 0
+        celkem_setu = 0
+        dalsi_blok = None
     else:
         aktualni_step = max(0, min(step, pocet_cviku - 1))
         aktualni_blok = bloky_cviku[aktualni_step]
+        serie_list = aktualni_blok["serie"]
+        celkem_setu = len(serie_list)
+
+        # Najdeme první nesplněnou sérii; pokud jsou všechny hotové, vezmeme poslední
+        nesplnene_idx = [i for i, s in enumerate(serie_list) if not s["is_completed"]]
+        aktualni_set_idx = nesplnene_idx[0] if nesplnene_idx else max(0, celkem_setu - 1)
+        aktualni_serie = serie_list[aktualni_set_idx] if serie_list else None
+        zbyle_sety = len(nesplnene_idx)
+
+        # Náhled cviku pro obrazovku PAUZA (buď pokračující aktuální cvik, nebo další cvik v pořadí)
+        if zbyle_sety > 0:
+            dalsi_blok = aktualni_blok
+        elif aktualni_step + 1 < pocet_cviku:
+            dalsi_blok = bloky_cviku[aktualni_step + 1]
+        else:
+            dalsi_blok = aktualni_blok
 
     return templates.TemplateResponse(
         request,
@@ -56,6 +77,11 @@ def aktivni_trenink(
             "trenink": trenink,
             "bloky_cviku": bloky_cviku,
             "aktualni_blok": aktualni_blok,
+            "aktualni_serie": aktualni_serie,
+            "aktualni_set_idx": aktualni_set_idx,
+            "zbyle_sety": zbyle_sety,
+            "celkem_setu": celkem_setu,
+            "dalsi_blok": dalsi_blok,
             "step": aktualni_step,
             "pocet_cviku": pocet_cviku,
             "spustit_odpocet": bool(rest),
@@ -71,18 +97,48 @@ def uloz_stav_serie(
     user: MaybeUser,
     weight_kg: float = Form(0),
     reps: int = Form(0),
-    is_completed: Optional[str] = Form(default=None),
     step: int = Form(default=0),
-    start_rest: Optional[str] = Form(default=None),
+    smer: str = Form(default="next"),
 ):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    splneno = 1 if is_completed is not None else 0
-    workouts_repo.uloz_serii(db, set_id, user["id"], weight_kg, reps, splneno)
+    bloky = workouts_repo.serie_v_treninku(db, log_id, user["id"])
+    pocet_cviku = len(bloky)
+    aktualni_step = max(0, min(step, max(0, pocet_cviku - 1)))
 
-    rest_param = "&rest=1" if (splneno == 1 and start_rest is not None) else ""
-    return RedirectResponse(f"/workouts/active/{log_id}?step={step}{rest_param}", status_code=303)
+    if smer == "prev":
+        # Uložíme úpravu aktuální série (zůstane nesplněná) a vrátíme se o sérii/cvik zpět
+        workouts_repo.uloz_serii(db, set_id, user["id"], weight_kg, reps, 0)
+        if pocet_cviku > 0:
+            serie_list = bloky[aktualni_step]["serie"]
+            idx = next((i for i, s in enumerate(serie_list) if s["id"] == set_id), 0)
+            if idx > 0:
+                predchozi = serie_list[idx - 1]
+                workouts_repo.uloz_serii(
+                    db, predchozi["id"], user["id"], predchozi["weight_kg"], predchozi["reps"], 0
+                )
+                return RedirectResponse(f"/workouts/active/{log_id}?step={aktualni_step}", status_code=303)
+            if aktualni_step > 0:
+                return RedirectResponse(f"/workouts/active/{log_id}?step={aktualni_step - 1}", status_code=303)
+        return RedirectResponse(f"/workouts/active/{log_id}?step={aktualni_step}", status_code=303)
+
+    # smer == "next": označíme aktuální sérii jako splněnou
+    workouts_repo.uloz_serii(db, set_id, user["id"], weight_kg, reps, 1)
+
+    if pocet_cviku > 0:
+        serie_list = bloky[aktualni_step]["serie"]
+        zbyva_v_cviku = any(
+            (s["id"] != set_id and not s["is_completed"]) for s in serie_list
+        )
+        if not zbyva_v_cviku and aktualni_step + 1 < pocet_cviku:
+            # Byla to poslední série tohoto cviku -> přepneme rovnou na další cvik + pauzu
+            return RedirectResponse(
+                f"/workouts/active/{log_id}?step={aktualni_step + 1}&rest=1",
+                status_code=303,
+            )
+
+    return RedirectResponse(f"/workouts/active/{log_id}?step={aktualni_step}&rest=1", status_code=303)
 
 
 @router.post("/active/{log_id}/add-set/{exercise_id}")
@@ -92,12 +148,14 @@ def pridej_serii(
     db: Db,
     user: MaybeUser,
     step: int = Form(default=0),
+    stay_rest: int = Form(default=0),
 ):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
     workouts_repo.pridej_serii_ke_cviku(db, log_id, exercise_id, user["id"])
-    return RedirectResponse(f"/workouts/active/{log_id}?step={step}", status_code=303)
+    rest_param = "&rest=1" if stay_rest else ""
+    return RedirectResponse(f"/workouts/active/{log_id}?step={step}{rest_param}", status_code=303)
 
 
 @router.post("/active/{log_id}/finish")
