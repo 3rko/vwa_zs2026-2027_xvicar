@@ -1360,3 +1360,85 @@ footer {
     }
 }
 
+/* =========================================================
+   TRÉNINKOVÉ ŠABLONY – FORMULÁŘ A KARTY PLÁNŮ
+   ========================================================= */
+.sablony-tvorba-karta {
+    border-top: 4px solid var(--akcent);
+    border-radius: 16px;
+}
+
+.sablony-form-mrizka {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    align-items: end;
+    margin-top: 12px;
+}
+
+.sablony-form-mrizka .pole {
+    margin-bottom: 0;
+}
+
+.sablony-form-mrizka input,
+.sablony-form-mrizka select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--okraj);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: white;
+    color: var(--text);
+}
+
+.sablony-pole-popis {
+    grid-column: 1 / -2;
+}
+
+.sablony-form-akce {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.sablona-detail-karta {
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.sablona-nadpis-odsazeny {
+    margin-top: 8px;
+}
+
+.sablona-cviky-seznam {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 10px 12px 0;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.88rem;
+    color: var(--text);
+}
+
+.sablona-cviky-seznam span {
+    color: var(--tlumeny);
+}
+
+.sablona-prazdne {
+    margin-top: 10px;
+}
+
+@media (max-width: 56rem) {
+    .sablony-form-mrizka {
+        grid-template-columns: 1fr;
+    }
+
+    .sablony-pole-popis {
+        grid-column: auto;
+    }
+
+    .sablony-form-akce {
+        justify-content: flex-start;
+    }
+}

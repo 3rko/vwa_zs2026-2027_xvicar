@@ -1,4 +1,31 @@
 document.addEventListener("DOMContentLoaded", () => {
+    // 1. Rozbalování formuláře pro vytvoření nové šablony na stránce /templates
+    const btnRozbalitSablonu = document.getElementById("btn-rozbalit-sablonu");
+    const btnZavritSablonu = document.getElementById("btn-zavrit-sablonu");
+    const sekceNovaSablona = document.getElementById("sekce-nova-sablona");
+
+    if (btnRozbalitSablonu && sekceNovaSablona) {
+        btnRozbalitSablonu.addEventListener("click", () => {
+            const jeSkryto = sekceNovaSablona.classList.contains("skryto");
+            sekceNovaSablona.classList.toggle("skryto", !jeSkryto);
+            btnRozbalitSablonu.setAttribute("aria-expanded", String(jeSkryto));
+            if (jeSkryto) {
+                const prvniInput = sekceNovaSablona.querySelector("input");
+                if (prvniInput) prvniInput.focus();
+            }
+        });
+    }
+
+    if (btnZavritSablonu && sekceNovaSablona) {
+        btnZavritSablonu.addEventListener("click", () => {
+            sekceNovaSablona.classList.add("skryto");
+            if (btnRozbalitSablonu) {
+                btnRozbalitSablonu.setAttribute("aria-expanded", "false");
+            }
+        });
+    }
+
+    // 2. Aktivní trénink – telefonní displej a odpočet pauzy
     const displej = document.getElementById("mobil-displej");
     const obrCvik = document.getElementById("obrazovka-cvik");
     const obrPauza = document.getElementById("obrazovka-pauza");
@@ -87,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
         spustOdpocet();
     }
 
-    // Rozbalovací menu cviků
+    // 3. Rozbalovací menu cviků
     const roletkaBtn = document.getElementById("mobil-roletka-btn");
     const roletkaMenu = document.getElementById("mobil-roletka-menu");
     if (roletkaBtn && roletkaMenu) {
@@ -103,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Kalkulačka kotoučů na 20kg osu a motivace u cviků bez osy
+    // 4. Kalkulačka kotoučů na 20kg osu a motivace u cviků bez osy
     const kotouce = [25, 20, 15, 10, 5, 2.5, 1.25];
     const motivacniHlasky = [
         "Každé čisté opakování tě posouvá dál – jedeme!",
@@ -192,7 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Krokovací tlačítka - / +
+    // 5. Krokovací tlačítka - / +
     document.querySelectorAll(".mobil-krok-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             const cil = document.getElementById(btn.dataset.target);
