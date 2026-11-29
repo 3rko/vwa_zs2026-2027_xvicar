@@ -68,7 +68,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sekUp) sekUp.addEventListener("click", () => { zbyvaSekund += 5; vykresliCas(); });
     if (sekDown) sekDown.addEventListener("click", () => { zbyvaSekund = Math.max(0, zbyvaSekund - 5); vykresliCas(); });
 
-
     if (btnPreskocit) {
         btnPreskocit.addEventListener("click", () => {
             zbyvaSekund = 0;
@@ -104,8 +103,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Kalkulačka kotoučů na 20kg osu
+    // Kalkulačka kotoučů na 20kg osu a motivace u cviků bez osy
     const kotouce = [25, 20, 15, 10, 5, 2.5, 1.25];
+    const motivacniHlasky = [
+        "Každé čisté opakování tě posouvá dál – jedeme!",
+        "Soustřeď se na kontrolu pohybu, síla přijde sama.",
+        "Dneska to tam necháš – poctivá série se vždycky vrátí.",
+        "Krok za krokem buduješ návyk i sílu."
+    ];
 
     function rozpisKotoucu(vahaCelkem) {
         const v = parseFloat(vahaCelkem);
@@ -124,20 +129,44 @@ document.addEventListener("DOMContentLoaded", () => {
         return casti.length > 0 ? `Kotouče na stranu: ${casti.join(", ")}` : "Pouze samotná osa (20 kg)";
     }
 
+    function textMotivace(val, minulaRaw) {
+        if (minulaRaw && minulaRaw !== "") {
+            const minula = parseFloat(minulaRaw);
+            if (!isNaN(minula)) {
+                const rozdil = +(val - minula).toFixed(1);
+                if (rozdil > 0) {
+                    return `O +${rozdil} kg víc než minule – skvělý progres!`;
+                }
+                if (rozdil === 0) {
+                    return "Stejná zátěž jako minule – zkus přidat opakování!";
+                }
+            }
+        }
+        const index = Math.abs(Math.round(val)) % motivacniHlasky.length;
+        return motivacniHlasky[index];
+    }
+
     const inputVaha = document.getElementById("m-vaha");
     const pruhKotouce = document.getElementById("mobil-kotouce");
     const textKotouce = document.getElementById("mobil-kotouce-text");
 
     function obnovKotouce() {
         if (!inputVaha || !pruhKotouce || !textKotouce) return;
-        const maZatez = pruhKotouce.dataset.isWeighted === "1";
-        const val = parseFloat(inputVaha.value);
-        if (!maZatez || isNaN(val) || val <= 0) {
-            pruhKotouce.classList.add("skryto");
+        const typNacini = pruhKotouce.dataset.equipmentType || "barbell";
+        const val = parseFloat(inputVaha.value) || 0;
+
+        if (typNacini === "barbell") {
+            if (val <= 20) {
+                pruhKotouce.classList.add("skryto");
+                return;
+            }
+            pruhKotouce.classList.remove("skryto");
+            textKotouce.textContent = rozpisKotoucu(val);
             return;
         }
+
         pruhKotouce.classList.remove("skryto");
-        textKotouce.textContent = rozpisKotoucu(val);
+        textKotouce.textContent = textMotivace(val, pruhKotouce.dataset.lastWeight || "");
     }
 
     if (inputVaha) {
@@ -148,7 +177,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const pruhPauzaKotouce = document.getElementById("mobil-kotouce-pauza");
     const textPauzaKotouce = document.getElementById("mobil-kotouce-pauza-text");
     if (pruhPauzaKotouce && textPauzaKotouce) {
-        textPauzaKotouce.textContent = rozpisKotoucu(pruhPauzaKotouce.dataset.vaha || "0");
+        const typPauza = pruhPauzaKotouce.dataset.equipmentType || "barbell";
+        const vahaPauza = parseFloat(pruhPauzaKotouce.dataset.vaha || "0") || 0;
+        if (typPauza === "barbell") {
+            if (vahaPauza <= 20) {
+                pruhPauzaKotouce.classList.add("skryto");
+            } else {
+                pruhPauzaKotouce.classList.remove("skryto");
+                textPauzaKotouce.textContent = rozpisKotoucu(vahaPauza);
+            }
+        } else {
+            pruhPauzaKotouce.classList.remove("skryto");
+            textPauzaKotouce.textContent = textMotivace(vahaPauza, "");
+        }
     }
 
     // Krokovací tlačítka - / +

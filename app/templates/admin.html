@@ -69,15 +69,17 @@
             </div>
 
             <div class="pole">
-                <label for="admin-ex-desc">Popis cviku</label>
-                <input id="admin-ex-desc" name="description" type="text" placeholder="Krátký popis provedení">
+                <label for="admin-ex-equipment">Typ náčiní</label>
+                <select id="admin-ex-equipment" name="equipment_type">
+                    <option value="barbell">Osa / velká činka (počítá kotouče)</option>
+                    <option value="dumbbell">Jednoručky / stroj / kladka (motivace)</option>
+                    <option value="bodyweight">Vlastní váha (motivace)</option>
+                </select>
             </div>
 
             <div class="pole">
-                <label class="checkbox-radek">
-                    <input type="checkbox" name="is_weighted" value="1" checked>
-                    Cvik se zátěží (kg)
-                </label>
+                <label for="admin-ex-desc">Popis cviku</label>
+                <input id="admin-ex-desc" name="description" type="text" placeholder="Krátký popis provedení">
             </div>
 
             <button type="submit" class="tlacitko">+ Přidat cvik</button>
@@ -88,7 +90,7 @@
         <h2>Aktuální katalog cviků ({{ cviky | length }})</h2>
         <ul>
             {% for c in cviky %}
-                <li><strong>{{ c.name }}</strong> &mdash; {{ c.muscle_group }}</li>
+                <li><strong>{{ c.name }}</strong> &mdash; {{ c.muscle_group }} ({{ c.equipment_type or "barbell" }})</li>
             {% endfor %}
         </ul>
     </section>

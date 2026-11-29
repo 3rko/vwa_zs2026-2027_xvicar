@@ -42,7 +42,7 @@ def admin_pridej_cvik(
     name: str = Form(),
     muscle_group: str = Form(),
     description: str = Form(default=""),
-    is_weighted: Optional[str] = Form(default="1"),
+    equipment_type: str = Form(default="barbell"),
 ):
     if len(name.strip()) < 2:
         return RedirectResponse("/admin?chyba=Nazev+cviku+musi+mit+alespon+2+znaky.", status_code=303)
@@ -52,7 +52,8 @@ def admin_pridej_cvik(
         name=name,
         muscle_group=muscle_group,
         description=description,
-        is_weighted=1 if is_weighted is not None else 0,
+        is_weighted=0 if equipment_type == "bodyweight" else 1,
+        equipment_type=equipment_type,
     )
     return RedirectResponse("/admin?zprava=Novy+cvik+byl+pridan+do+katalogu.", status_code=303)
 

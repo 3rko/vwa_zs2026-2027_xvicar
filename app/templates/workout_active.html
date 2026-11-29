@@ -106,7 +106,6 @@
                             <label for="m-vaha" class="mobil-krokovac-popisek">Váha (kg)</label>
                         </div>
 
-
                         <div class="mobil-krokovac-karta">
                             <div class="mobil-krokovac-ovladani">
                                 <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="-1">&minus;</button>
@@ -125,10 +124,12 @@
                         </form>
                     </div>
 
-                    <div class="mobil-kotouce-lista {% if not aktualni_blok.is_weighted %}skryto{% endif %}"
+                    <div class="mobil-kotouce-lista"
                          id="mobil-kotouce"
-                         data-is-weighted="{{ aktualni_blok.is_weighted }}">
-                        <span id="mobil-kotouce-text">Kotouče: počítám...</span>
+                         data-is-weighted="{{ aktualni_blok.is_weighted }}"
+                         data-equipment-type="{{ aktualni_blok.equipment_type or 'barbell' }}"
+                         data-last-weight="{{ aktualni_blok.posledni_vykon.weight_kg if aktualni_blok.posledni_vykon else '' }}">
+                        <span id="mobil-kotouce-text">Motivace: počítám...</span>
                     </div>
 
                     <div class="mobil-akce-dvojice">
@@ -182,7 +183,10 @@
                             <p>{{ dalsi_blok.exercise_description or "Nachystej si výbavu na další sérii." }}</p>
                         </div>
                         {% if dalsi_blok.is_weighted and dalsi_blok.serie %}
-                            <div class="mobil-kotouce-lista" id="mobil-kotouce-pauza" data-vaha="{{ dalsi_blok.serie[0].weight_kg }}">
+                            <div class="mobil-kotouce-lista"
+                                 id="mobil-kotouce-pauza"
+                                 data-equipment-type="{{ dalsi_blok.equipment_type or 'barbell' }}"
+                                 data-vaha="{{ dalsi_blok.serie[0].weight_kg }}">
                                 <span id="mobil-kotouce-pauza-text">Kotouče: počítám...</span>
                             </div>
                         {% endif %}

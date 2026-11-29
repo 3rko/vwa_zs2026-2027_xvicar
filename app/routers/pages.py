@@ -6,12 +6,10 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.dependencies import Db, MaybeUser
 from app.repositories import exercises as exercises_repo
+from app.repositories import friends as friends_repo
 from app.repositories import templates as tpl_repo
 from app.repositories import users as users_repo
 from app.repositories import workouts as workouts_repo
-from app.repositories import friends as friends_repo
-
-
 
 router = APIRouter(tags=["Hlavní stránky"])
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent.parent / "templates")
@@ -339,6 +337,7 @@ def vytvorit_novy_cvik_a_pridat(
     name: str = Form(),
     muscle_group: str = Form(),
     description: str = Form(default=""),
+    equipment_type: str = Form(default="barbell"),
     target_sets: int = Form(default=3),
     target_reps: str = Form(default="8-12"),
     target_weight_kg: float = Form(default=0.0),
@@ -351,12 +350,20 @@ def vytvorit_novy_cvik_a_pridat(
         return RedirectResponse("/templates", status_code=303)
 
     if len(name.strip()) >= 2 and muscle_group.strip():
-        novy_cvik = exercises_repo.vytvor_cvik(db, name, muscle_group, description, is_weighted=1)
+        novy_cvik = exercises_repo.vytvor_cvik(
+            db,
+            name,
+            muscle_group,
+            description,
+            is_weighted=0 if equipment_type == "bodyweight" else 1,
+            equipment_type=equipment_type,
+        )
         tpl_repo.pridej_cvik_do_sablony(
             db, template_id, novy_cvik["id"], target_sets, target_reps, target_weight_kg
         )
 
     return RedirectResponse(f"/templates/{template_id}/edit?ulozeno=1", status_code=303)
+
 
 @router.get("/history", response_class=HTMLResponse)
 def historie_stranka(request: Request, db: Db, user: MaybeUser):
@@ -372,6 +379,7 @@ def historie_stranka(request: Request, db: Db, user: MaybeUser):
             "treninky": treninky,
         },
     )
+
 
 @router.get("/friends", response_class=HTMLResponse)
 def pratele_stranka(
