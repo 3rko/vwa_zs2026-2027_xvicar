@@ -13,7 +13,7 @@ def systemove_sablony(db: sqlite3.Connection) -> list[dict]:
 def uzivatelovy_sablony(db: sqlite3.Connection, user_id: int) -> list[dict]:
     """Vrátí všechny šablony patřící konkrétnímu uživateli."""
     return db.execute(
-        "SELECT * FROM workout_templates WHERE user_id = ? ORDER BY created_at DESC",
+        "SELECT * FROM workout_templates WHERE user_id = ? ORDER BY created_at DESC, id DESC",
         (user_id,),
     ).fetchall()
 
@@ -26,18 +26,172 @@ def podle_id(db: sqlite3.Connection, template_id: int) -> Optional[dict]:
 
 
 def cviky_v_sablone(db: sqlite3.Connection, template_id: int) -> list[dict]:
-    """Vrátí seznam cviků v dané šabloně včetně názvu a svalové partie."""
+    """Vrátí seznam cviků v dané šabloně seřazený podle order_index."""
     return db.execute(
         """
-        SELECT te.id, te.order_index, te.target_sets, te.target_reps,
-               e.id AS exercise_id, e.name, e.muscle_group, e.is_weighted
+        SELECT te.id, te.template_id, te.exercise_id, te.order_index,
+               te.target_sets, te.target_reps, te.target_weight_kg,
+               e.name, e.muscle_group, e.is_weighted
         FROM template_exercises te
         JOIN exercises e ON e.id = te.exercise_id
         WHERE te.template_id = ?
-        ORDER BY te.order_index
+        ORDER BY te.order_index ASC, te.id ASC
         """,
         (template_id,),
     ).fetchall()
+
+
+def vytvor_sablonu(
+    db: sqlite3.Connection,
+    user_id: int,
+    name: str,
+    description: str = "",
+    focus: str = "Full Body",
+    rest_seconds: int = 90,
+) -> int:
+    """Vytvoří novou vlastní šablonu uživatele a vrátí její ID."""
+    token = secrets.token_urlsafe(8)
+    cur = db.execute(
+        """
+        INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
+        VALUES (?, ?, ?, ?, ?, 0, ?)
+        """,
+        (
+            user_id,
+            name.strip(),
+            description.strip(),
+            focus.strip() or "Custom",
+            max(10, min(600, rest_seconds)),
+            token,
+        ),
+    )
+    return cur.lastrowid
+
+
+def uprav_sablonu(
+    db: sqlite3.Connection,
+    template_id: int,
+    name: str,
+    description: str,
+    focus: str,
+    rest_seconds: int,
+) -> None:
+    """Aktualizuje základní nastavení šablony včetně výchozí délky pauzy."""
+    db.execute(
+        """
+        UPDATE workout_templates
+        SET name = ?,
+            description = ?,
+            focus = ?,
+            rest_seconds = ?
+        WHERE id = ?
+        """,
+        (
+            name.strip(),
+            description.strip(),
+            focus.strip() or "Custom",
+            max(10, min(600, rest_seconds)),
+            template_id,
+        ),
+    )
+
+
+def pridej_cvik_do_sablony(
+    db: sqlite3.Connection,
+    template_id: int,
+    exercise_id: int,
+    target_sets: int = 3,
+    target_reps: str = "8-12",
+    target_weight_kg: float = 0.0,
+) -> None:
+    """Přidá cvik z katalogu na konec šablony."""
+    max_order = db.execute(
+        "SELECT COALESCE(MAX(order_index), 0) AS max_o FROM template_exercises WHERE template_id = ?",
+        (template_id,),
+    ).fetchone()["max_o"]
+
+    db.execute(
+        """
+        INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            template_id,
+            exercise_id,
+            max_order + 1,
+            max(1, min(20, target_sets)),
+            target_reps.strip() or "8-12",
+            max(0.0, target_weight_kg),
+        ),
+    )
+
+
+def uprav_polozku_sablony(
+    db: sqlite3.Connection,
+    item_id: int,
+    template_id: int,
+    target_sets: int,
+    target_reps: str,
+    target_weight_kg: float,
+) -> None:
+    """Upraví cílový počet sérií, opakování a váhu u konkrétního cviku v šabloně."""
+    db.execute(
+        """
+        UPDATE template_exercises
+        SET target_sets = ?,
+            target_reps = ?,
+            target_weight_kg = ?
+        WHERE id = ? AND template_id = ?
+        """,
+        (
+            max(1, min(20, target_sets)),
+            target_reps.strip() or "8-12",
+            max(0.0, target_weight_kg),
+            item_id,
+            template_id,
+        ),
+    )
+
+
+def odeber_polozku_sablony(db: sqlite3.Connection, item_id: int, template_id: int) -> None:
+    """Odstraní cvik ze šablony a přepočítá pořadí zbývajících položek."""
+    db.execute(
+        "DELETE FROM template_exercises WHERE id = ? AND template_id = ?",
+        (item_id, template_id),
+    )
+    zbyvajici = db.execute(
+        "SELECT id FROM template_exercises WHERE template_id = ? ORDER BY order_index ASC, id ASC",
+        (template_id,),
+    ).fetchall()
+    for index, polozka in enumerate(zbyvajici, start=1):
+        db.execute(
+            "UPDATE template_exercises SET order_index = ? WHERE id = ?",
+            (index, polozka["id"]),
+        )
+
+
+def posun_polozku_sablony(db: sqlite3.Connection, item_id: int, template_id: int, smer: str) -> None:
+    """Posune cvik v šabloně nahoru ('up') nebo dolů ('down')."""
+    polozky = cviky_v_sablone(db, template_id)
+    idx = next((i for i, p in enumerate(polozky) if p["id"] == item_id), None)
+    if idx is None:
+        return
+
+    cil_idx = idx - 1 if smer == "up" else idx + 1
+    if cil_idx < 0 or cil_idx >= len(polozky):
+        return
+
+    prvni = polozky[idx]
+    druhy = polozky[cil_idx]
+
+    db.execute(
+        "UPDATE template_exercises SET order_index = ? WHERE id = ?",
+        (druhy["order_index"], prvni["id"]),
+    )
+    db.execute(
+        "UPDATE template_exercises SET order_index = ? WHERE id = ?",
+        (prvni["order_index"], druhy["id"]),
+    )
 
 
 def zkopiruj_sablonu(db: sqlite3.Connection, zdrojova_id: int, cilovy_user_id: int) -> Optional[int]:
@@ -47,27 +201,38 @@ def zkopiruj_sablonu(db: sqlite3.Connection, zdrojova_id: int, cilovy_user_id: i
         return None
 
     novy_token = secrets.token_urlsafe(8)
+    rest_sec = zdroj.get("rest_seconds") if zdroj.get("rest_seconds") else 90
     cur = db.execute(
         """
-        INSERT INTO workout_templates (user_id, name, description, focus, is_public, share_token)
-        VALUES (?, ?, ?, ?, 0, ?)
+        INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
+        VALUES (?, ?, ?, ?, ?, 0, ?)
         """,
-        (cilovy_user_id, f"{zdroj['name']} (Kopie)", zdroj["description"], zdroj["focus"], novy_token),
+        (
+            cilovy_user_id,
+            f"{zdroj['name']} (Kopie)",
+            zdroj["description"],
+            zdroj["focus"],
+            rest_sec,
+            novy_token,
+        ),
     )
     nova_id = cur.lastrowid
 
-    cviky = db.execute(
-        "SELECT exercise_id, order_index, target_sets, target_reps FROM template_exercises WHERE template_id = ?",
-        (zdrojova_id,),
-    ).fetchall()
-
+    cviky = cviky_v_sablone(db, zdrojova_id)
     for c in cviky:
         db.execute(
             """
-            INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (nova_id, c["exercise_id"], c["order_index"], c["target_sets"], c["target_reps"]),
+            (
+                nova_id,
+                c["exercise_id"],
+                c["order_index"],
+                c["target_sets"],
+                c["target_reps"],
+                c.get("target_weight_kg") or 0.0,
+            ),
         )
 
     return nova_id

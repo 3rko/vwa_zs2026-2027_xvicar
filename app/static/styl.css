@@ -404,3 +404,17 @@ tbody tr:nth-child(even) {
         grid-template-columns: 1fr;
     }
 }
+
+/* Rozšíření pro nastavení šablony a akční tlačítka v tabulce */
+.akce-bunka {
+    white-space: nowrap;
+}
+
+.inline-form {
+    display: inline-block;
+    margin-right: 4px;
+}
+
+.odsazeny-blok {
+    margin-top: 24px;
+}

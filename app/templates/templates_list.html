@@ -6,8 +6,33 @@
 <h1>Tréninkové šablony</h1>
 
 {% if zkopirovano %}
-    <p class="uspech">Šablona byla úspěšně zkopírována do tvých vlastních plánů!</p>
+    <p class="uspech">Šablona byla úspěšně zkopírována do tvých vlastních plánů! Nyní si ji můžeš upravit v jejím nastavení.</p>
 {% endif %}
+
+<h2>Vytvořit nový tréninkový plán</h2>
+<form method="post" action="/templates/create" class="formular">
+    <div class="pole">
+        <label for="tpl-name">Název šablony</label>
+        <input id="tpl-name" name="name" type="text" placeholder="Např. Horní polovina těla B" required>
+    </div>
+
+    <div class="pole">
+        <label for="tpl-focus">Zaměření</label>
+        <input id="tpl-focus" name="focus" type="text" value="Full Body">
+    </div>
+
+    <div class="pole">
+        <label for="tpl-rest">Výchozí pauza po sérii (sekundy)</label>
+        <input id="tpl-rest" name="rest_seconds" type="number" min="10" max="600" value="90" required>
+    </div>
+
+    <div class="pole">
+        <label for="tpl-desc">Popis (nepovinné)</label>
+        <input id="tpl-desc" name="description" type="text" placeholder="Stručný popis zaměření tréninku">
+    </div>
+
+    <button type="submit" class="tlacitko">+ Vytvořit šablonu</button>
+</form>
 
 <h2>Moje vlastní plány</h2>
 {% if moje_sablony %}
@@ -15,20 +40,23 @@
         {% for s in moje_sablony %}
             <article class="karta">
                 <h3>{{ s.name }}</h3>
-                <p>{{ s.description }}</p>
+                <p>Pauza: <strong>{{ s.rest_seconds or 90 }} s</strong> &middot; {{ s.description or "Bez popisu." }}</p>
                 <ul>
                     {% for c in s.cviky %}
-                        <li>{{ c.name }} ({{ c.target_sets }}× {{ c.target_reps }})</li>
+                        <li>{{ c.name }} &mdash; {{ c.target_sets }}&times; {{ c.target_reps }} (výchozí {{ c.target_weight_kg or 0 }} kg)</li>
                     {% endfor %}
                 </ul>
-                <form method="post" action="/workouts/start/{{ s.id }}">
-                    <button type="submit" class="tlacitko">▶ Spustit trénink</button>
-                </form>
+                <div class="hero-akce">
+                    <form method="post" action="/workouts/start/{{ s.id }}">
+                        <button type="submit" class="tlacitko">&#9654; Spustit trénink</button>
+                    </form>
+                    <a href="/templates/{{ s.id }}/edit" class="tlacitko tlacitko-sekundarni">&#9881; Nastavení</a>
+                </div>
             </article>
         {% endfor %}
     </div>
 {% else %}
-    <p>Zatím nemáš žádné vlastní tréninkové šablony. Vyber si níže ze systémové knihovny a zkopíruj si ji k sobě.</p>
+    <p>Zatím nemáš žádné vlastní tréninkové šablony. Vytvoř si novou výše, nebo si zkopíruj některou ze systémových šablon níže.</p>
 {% endif %}
 
 <h2>Oficiální systémová knihovna šablon</h2>
@@ -36,19 +64,22 @@
     {% for s in systemove_sablony %}
         <article class="karta">
             <h3>{{ s.name }}</h3>
-            <p>{{ s.description }}</p>
+            <p>Pauza: <strong>{{ s.rest_seconds or 90 }} s</strong> &middot; {{ s.description }}</p>
             <ul>
                 {% for c in s.cviky %}
-                    <li>{{ c.name }} ({{ c.target_sets }}× {{ c.target_reps }})</li>
+                    <li>{{ c.name }} &mdash; {{ c.target_sets }}&times; {{ c.target_reps }} (start {{ c.target_weight_kg or 0 }} kg)</li>
                 {% endfor %}
             </ul>
             <div class="hero-akce">
                 <form method="post" action="/templates/{{ s.id }}/copy">
-                    <button type="submit" class="tlacitko tlacitko-sekundarni">+ Zkopírovat k sobě</button>
+                    <button type="submit" class="tlacitko tlacitko-sekundarni">+ Zkopírovat a upravit</button>
                 </form>
                 <form method="post" action="/workouts/start/{{ s.id }}">
-                    <button type="submit" class="tlacitko">▶ Spustit rovnou</button>
+                    <button type="submit" class="tlacitko">&#9654; Spustit rovnou</button>
                 </form>
+                {% if s.muze_upravit %}
+                    <a href="/templates/{{ s.id }}/edit" class="tlacitko tlacitko-sekundarni">&#9881; Nastavení</a>
+                {% endif %}
             </div>
         </article>
     {% endfor %}
