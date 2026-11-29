@@ -3,36 +3,107 @@
 {% block titulek %}Historie tréninků – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Historie dokončených tréninků</h1>
+{% set pocet_treninku = treninky | length %}
+{% set celkova_tonaz = (treninky | sum(attribute='total_tonnage_kg')) | round(1) %}
+{% set celkem_serii = treninky | sum(attribute='total_sets') %}
 
-{% if treninky %}
-    <div class="tabulka-obal">
-        <table>
-            <thead>
-                <tr>
-                    <th>Datum dokončení</th>
-                    <th>Plán / Šablona</th>
-                    <th>Splněné série</th>
-                    <th>Celková tonáž</th>
-                    <th>Poznámka</th>
-                    <th>Detail</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for t in treninky %}
-                    <tr>
-                        <td>{{ t.end_time or t.start_time }}</td>
-                        <td><strong>{{ t.template_name or "Vlastní trénink" }}</strong></td>
-                        <td>{{ t.total_sets }}</td>
-                        <td><strong>{{ t.total_tonnage_kg }} kg</strong></td>
-                        <td>{{ t.note or "–" }}</td>
-                        <td><a href="/workouts/summary/{{ t.id }}">Zobrazit souhrn</a></td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Tréninkový deník</span>
+        <h1 class="dash-titulek">Historie a streak</h1>
     </div>
-{% else %}
-    <p>Zatím nemáš žádné dokončené tréninky. Běž na <a href="/templates">Šablony</a> a spusť svůj první trénink!</p>
-{% endif %}
+    <div class="dash-souhrn-odznaky">
+        <a href="/templates" class="tlacitko tlacitko-maly">&#9654; Nový trénink</a>
+    </div>
+</div>
+
+<!-- 4 HORNÍ KPI KARTY HISTORIE -->
+<div class="hist-kpi-mrizka">
+    <section class="dash-kpi-karta dash-kpi-streak">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Aktuální streak</span>
+            <span class="dash-pilulka-stav aktivni">Série</span>
+        </div>
+        <p class="dash-kpi-cislo">
+            {{ user.current_streak or 0 }}
+            <span>{{ "den" if (user.current_streak or 0) == 1 else ("dny" if (user.current_streak or 0) in [2, 3, 4] else "dní") }}</span>
+        </p>
+    </section>
+
+    <section class="dash-kpi-karta dash-kpi-plan">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Dokončené tréninky</span>
+        </div>
+        <p class="dash-kpi-cislo">{{ pocet_treninku }} <span>tréninků</span></p>
+    </section>
+
+    <section class="dash-kpi-karta dash-kpi-makra">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Celková tonáž</span>
+        </div>
+        <p class="dash-kpi-cislo">{{ celkova_tonaz }} <span>kg</span></p>
+    </section>
+
+    <section class="dash-kpi-karta">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Splněné série</span>
+        </div>
+        <p class="dash-kpi-cislo">{{ celkem_serii }} <span>sérií</span></p>
+    </section>
+</div>
+
+<!-- SEZNAM DOKONČENÝCH TRÉNINKŮ -->
+<section class="dash-sekce">
+    <div class="dash-sekce-hlavicka">
+        <div>
+            <h2>Dokončené tréninky</h2>
+            <p class="napoveda">Přehled všech tvých odjetých tréninků seřazený od nejnovějšího.</p>
+        </div>
+    </div>
+
+    {% if treninky %}
+        <div class="hist-seznam-karet">
+            {% for t in treninky %}
+                <article class="hist-karta {% if loop.first %}je-nejnovejsi{% endif %}">
+                    <div class="hist-karta-levy">
+                        <div class="hist-datum-radek">
+                            <span class="hist-datum-pill">{{ t.end_time or t.start_time }}</span>
+                            {% if loop.first %}
+                                <span class="dash-pilulka-stav trenink">Nejnovější</span>
+                            {% endif %}
+                        </div>
+
+                        <h3 class="hist-nazev">{{ t.template_name or "Vlastní trénink" }}</h3>
+
+                        {% if t.note %}
+                            <p class="hist-poznamka">&bdquo;{{ t.note }}&ldquo;</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="hist-karta-pravy">
+                        <div class="hist-metriky-dvojice">
+                            <div class="hist-metrika-box">
+                                <span class="hist-metrika-hodnota">{{ t.total_sets }}</span>
+                                <span class="hist-metrika-popis">sérií</span>
+                            </div>
+                            <div class="hist-metrika-box je-tonaz">
+                                <span class="hist-metrika-hodnota">{{ t.total_tonnage_kg }} kg</span>
+                                <span class="hist-metrika-popis">tonáž</span>
+                            </div>
+                        </div>
+
+                        <a href="/workouts/summary/{{ t.id }}" class="tlacitko tlacitko-sekundarni tlacitko-maly">
+                            Zobrazit souhrn &rarr;
+                        </a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <section class="karta">
+            <p>Zatím nemáš žádné dokončené tréninky.</p>
+            <a class="tlacitko" href="/templates">Vybrat první trénink &rarr;</a>
+        </section>
+    {% endif %}
+</section>
 {% endblock %}

@@ -1785,3 +1785,134 @@ select:focus,
     flex-direction: column;
     justify-content: flex-end;
 }
+
+/* =========================================================
+   HISTORIE TRÉNINKŮ A STREAK – KPI KARTY A PŘEHLED ZÁZNAMŮ
+   ========================================================= */
+.hist-kpi-mrizka {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.hist-seznam-karet {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hist-karta {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-left: 5px solid var(--tmava);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 4px 12px rgba(11, 37, 69, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.hist-karta:hover {
+    transform: translateY(-1px);
+    border-color: var(--akcent);
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.1);
+}
+
+.hist-karta.je-nejnovejsi {
+    border-left-color: var(--akcent);
+    background: linear-gradient(90deg, #F0F9FF 0%, #FFFFFF 35%);
+}
+
+.hist-karta-levy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hist-datum-radek {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hist-datum-pill {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--tlumeny);
+    background: #F1F5F9;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.hist-nazev {
+    margin: 0;
+    font-size: 1.12rem;
+    color: var(--tmava);
+}
+
+.hist-poznamka {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--tlumeny);
+    font-style: italic;
+}
+
+.hist-karta-pravy {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+}
+
+.hist-metriky-dvojice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hist-metrika-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+    min-width: 74px;
+}
+
+.hist-metrika-box.je-tonaz {
+    background: #E0F2FE;
+    border-color: #BAE6FD;
+}
+
+.hist-metrika-hodnota {
+    display: block;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--tmava);
+}
+
+.hist-metrika-popis {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--tlumeny);
+}
+
+@media (max-width: 56rem) {
+    .hist-kpi-mrizka {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .hist-karta {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .hist-karta-pravy {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
