@@ -279,3 +279,47 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+
+/* Rozšíření pro Dashboard, Profil a Šablony */
+.velke-cislo {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: var(--tmava);
+    margin: 8px 0;
+}
+
+.dva-sloupce {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+}
+
+.dny-vyber {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.checkbox-radek {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: normal;
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.checkbox-radek input {
+    width: auto;
+    margin: 0;
+}
+
+@media (max-width: 45rem) {
+    .dva-sloupce {
+        grid-template-columns: 1fr;
+    }
+}

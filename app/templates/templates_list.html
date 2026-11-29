@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block titulek %}Tréninkové šablony – Repify{% endblock %}
+
+{% block obsah %}
+<h1>Tréninkové šablony</h1>
+
+{% if zkopirovano %}
+    <p class="uspech">Šablona byla úspěšně zkopírována do tvých vlastních plánů!</p>
+{% endif %}
+
+<h2>Moje vlastní plány</h2>
+{% if moje_sablony %}
+    <div class="funkce-mrizka">
+        {% for s in moje_sablony %}
+            <article class="karta">
+                <h3>{{ s.name }}</h3>
+                <p>{{ s.description }}</p>
+                <ul>
+                    {% for c in s.cviky %}
+                        <li>{{ c.name }} ({{ c.target_sets }}× {{ c.target_reps }})</li>
+                    {% endfor %}
+                </ul>
+                <form method="post" action="/workouts/start/{{ s.id }}">
+                    <button type="submit" class="tlacitko">▶ Spustit trénink</button>
+                </form>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <p>Zatím nemáš žádné vlastní tréninkové šablony. Vyber si níže ze systémové knihovny a zkopíruj si ji k sobě.</p>
+{% endif %}
+
+<h2>Oficiální systémová knihovna šablon</h2>
+<div class="funkce-mrizka">
+    {% for s in systemove_sablony %}
+        <article class="karta">
+            <h3>{{ s.name }}</h3>
+            <p>{{ s.description }}</p>
+            <ul>
+                {% for c in s.cviky %}
+                    <li>{{ c.name }} ({{ c.target_sets }}× {{ c.target_reps }})</li>
+                {% endfor %}
+            </ul>
+            <div class="hero-akce">
+                <form method="post" action="/templates/{{ s.id }}/copy">
+                    <button type="submit" class="tlacitko tlacitko-sekundarni">+ Zkopírovat k sobě</button>
+                </form>
+                <form method="post" action="/workouts/start/{{ s.id }}">
+                    <button type="submit" class="tlacitko">▶ Spustit rovnou</button>
+                </form>
+            </div>
+        </article>
+    {% endfor %}
+</div>
+{% endblock %}

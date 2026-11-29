@@ -26,3 +26,26 @@ def vytvor(db: sqlite3.Connection, username: str, email: str, password_hash: str
         (username, email, password_hash, friend_code),
     )
     return podle_id(db, cur.lastrowid)
+
+def uprav_profil(
+    db: sqlite3.Connection,
+    user_id: int,
+    height_cm: float,
+    weight_kg: float,
+    gender: str,
+    goal: str,
+    workout_days: str,
+) -> None:
+    """Aktualizuje tělesné parametry a zvolené tréninkové dny uživatele."""
+    db.execute(
+        """
+        UPDATE users
+        SET height_cm = ?,
+            weight_kg = ?,
+            gender = ?,
+            goal = ?,
+            workout_days = ?
+        WHERE id = ?
+        """,
+        (height_cm, weight_kg, gender, goal, workout_days, user_id),
+    )

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block titulek %}Dashboard – Repify{% endblock %}
+
+{% block obsah %}
+<h1>Přehled sportovce ({{ user.username }})</h1>
+
+<section class="funkce-mrizka">
+    <article class="karta">
+        <h2>Aktuální Streak</h2>
+        <p class="velke-cislo">{{ user.current_streak }} týdnů</p>
+        <p>Plánované dny: <strong>{{ user.workout_days }}</strong></p>
+    </article>
+
+    <article class="karta">
+        <h2>Dnešní plán</h2>
+        {% if je_treninkovy_den %}
+            <p class="uspech">Dnes máš tréninkový den!</p>
+        {% else %}
+            <p>Dnes máš den odpočinku (regenerace nekazí streak).</p>
+        {% endif %}
+        <a href="/templates" class="tlacitko">Vybrat trénink &rarr;</a>
+    </article>
+
+    <article class="karta">
+        <h2>Denní cíl (TDEE)</h2>
+        {% if makra %}
+            <p class="velke-cislo">{{ makra.kalorie }} kcal</p>
+            <p>B: <strong>{{ makra.bilkoviny }} g</strong> | S: <strong>{{ makra.sacharidy }} g</strong> | T: <strong>{{ makra.tuky }} g</strong></p>
+        {% else %}
+            <p>Doplň si výšku a váhu v profilu pro automatický výpočet maker.</p>
+            <a href="/profile">Nastavit profil</a>
+        {% endif %}
+    </article>
+</section>
+
+<h2>Rychlý start tréninku</h2>
+{% if moje_sablony %}
+    <p>Tvé uložené tréninkové plány připravené ke spuštění:</p>
+    <ul>
+        {% for s in moje_sablony %}
+            <li><strong>{{ s.name }}</strong> ({{ s.focus }}) &mdash; <a href="/templates">Zobrazit v šablonách</a></li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>Zatím nemáš žádné vlastní šablony. <a href="/templates">Zkopíruj si některou ze systémových šablon</a> nebo si nastav profil.</p>
+{% endif %}
+{% endblock %}
