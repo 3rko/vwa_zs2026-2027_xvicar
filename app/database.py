@@ -2,7 +2,6 @@ import sqlite3
 from pathlib import Path
 from typing import Iterator
 
-# Databáze repify.db se vytvoří v kořenové složce projektu
 DB_PATH = Path(__file__).resolve().parent.parent / "repify.db"
 
 
@@ -27,14 +26,28 @@ def get_db() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _zajisti_sloupce(conn: sqlite3.Connection) -> None:
+    """Bezpečně doplní nové sloupce, pokud databáze vznikla v předchozím kroku."""
+    user_cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+    if "last_streak_date" not in user_cols:
+        conn.execute("ALTER TABLE users ADD COLUMN last_streak_date TEXT")
+
+    tpl_cols = {r["name"] for r in conn.execute("PRAGMA table_info(workout_templates)").fetchall()}
+    if "rest_seconds" not in tpl_cols:
+        conn.execute("ALTER TABLE workout_templates ADD COLUMN rest_seconds INTEGER NOT NULL DEFAULT 90")
+
+    te_cols = {r["name"] for r in conn.execute("PRAGMA table_info(template_exercises)").fetchall()}
+    if "target_weight_kg" not in te_cols:
+        conn.execute("ALTER TABLE template_exercises ADD COLUMN target_weight_kg REAL NOT NULL DEFAULT 0")
+
+
 def init_db() -> None:
-    """Vytvoří tabulky a vloží základní výchozí data (seed), pokud ještě neexistují."""
+    """Vytvoří tabulky, doplní nové sloupce a vloží výchozí data (seed)."""
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = dict_factory
     conn.execute("PRAGMA foreign_keys = ON")
 
     try:
-        # 1. Vytvoření všech 9 tabulek podle ERD diagramu
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -48,6 +61,7 @@ def init_db() -> None:
                 goal TEXT,
                 workout_days TEXT DEFAULT 'Mon,Wed,Fri',
                 current_streak INTEGER NOT NULL DEFAULT 0,
+                last_streak_date TEXT,
                 friend_code TEXT NOT NULL UNIQUE,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
@@ -81,6 +95,7 @@ def init_db() -> None:
                 name TEXT NOT NULL,
                 description TEXT,
                 focus TEXT,
+                rest_seconds INTEGER NOT NULL DEFAULT 90,
                 is_public INTEGER NOT NULL DEFAULT 0,
                 share_token TEXT UNIQUE,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -92,7 +107,8 @@ def init_db() -> None:
                 exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
                 order_index INTEGER NOT NULL,
                 target_sets INTEGER NOT NULL DEFAULT 3,
-                target_reps TEXT NOT NULL DEFAULT '8-12'
+                target_reps TEXT NOT NULL DEFAULT '8-12',
+                target_weight_kg REAL NOT NULL DEFAULT 0
             );
 
             CREATE TABLE IF NOT EXISTS workout_logs (
@@ -126,11 +142,12 @@ def init_db() -> None:
             """
         )
 
-        # 2. Seed data: Základní role (athlete, admin)
+        _zajisti_sloupce(conn)
+
         conn.execute("INSERT OR IGNORE INTO roles (code, name) VALUES (?, ?)", ("athlete", "Sportovec"))
         conn.execute("INSERT OR IGNORE INTO roles (code, name) VALUES (?, ?)", ("admin", "Administrátor"))
 
-        # 3. Seed data: Základní katalog cviků
+        # Katalog cviků (pokud je prázdný)
         pocet_cviku = conn.execute("SELECT COUNT(*) AS cnt FROM exercises").fetchone()["cnt"]
         if pocet_cviku == 0:
             cviky = [
@@ -151,37 +168,61 @@ def init_db() -> None:
                 cviky,
             )
 
-        # 4. Seed data: Oficiální systémové tréninkové šablony (user_id IS NULL)
-        pocet_sablon = conn.execute("SELECT COUNT(*) AS cnt FROM workout_templates WHERE user_id IS NULL").fetchone()["cnt"]
+        # Oficiální systémové šablony se startovními váhami pro začátečníka
+        pocet_sablon = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM workout_templates WHERE user_id IS NULL"
+        ).fetchone()["cnt"]
         if pocet_sablon == 0:
             cur1 = conn.execute(
-                "INSERT INTO workout_templates (user_id, name, description, focus, is_public, share_token) VALUES (NULL, ?, ?, ?, 1, ?)",
-                ("Full Body 3x (Začátečník / Základ)", "Komplexní trénink celého těla vhodný 3x týdně.", "Full Body", "sys-fullbody-3x"),
+                """
+                INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
+                VALUES (NULL, ?, ?, ?, 90, 1, ?)
+                """,
+                (
+                    "Full Body 3x (Začátečník / Základ)",
+                    "Komplexní trénink celého těla s výchozími váhami pro začátečníky.",
+                    "Full Body",
+                    "sys-fullbody-3x",
+                ),
             )
             tpl1_id = cur1.lastrowid
             conn.executemany(
-                "INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps) VALUES (?, ?, ?, ?, ?)",
+                """
+                INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
                 [
-                    (tpl1_id, 3, 1, 3, "8-10"),
-                    (tpl1_id, 1, 2, 3, "8-10"),
-                    (tpl1_id, 7, 3, 3, "8-12"),
-                    (tpl1_id, 8, 4, 3, "8-12"),
+                    (tpl1_id, 3, 1, 3, "8-10", 40.0),   # Dřep 40 kg
+                    (tpl1_id, 1, 2, 3, "8-10", 30.0),   # Bench 30 kg
+                    (tpl1_id, 7, 3, 3, "8-12", 30.0),   # Přítahy 30 kg
+                    (tpl1_id, 8, 4, 3, "8-12", 20.0),   # OHP 20 kg
                 ],
             )
 
             cur2 = conn.execute(
-                "INSERT INTO workout_templates (user_id, name, description, focus, is_public, share_token) VALUES (NULL, ?, ?, ?, 1, ?)",
-                ("Upper Body Push (Prsa, Ramena, Triceps)", "Silově-objemový trénink horní poloviny těla.", "Upper Body", "sys-push-a"),
+                """
+                INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
+                VALUES (NULL, ?, ?, ?, 90, 1, ?)
+                """,
+                (
+                    "Upper Body Push (Prsa, Ramena, Triceps)",
+                    "Silově-objemový trénink horní poloviny těla.",
+                    "Upper Body",
+                    "sys-push-a",
+                ),
             )
             tpl2_id = cur2.lastrowid
             conn.executemany(
-                "INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps) VALUES (?, ?, ?, ?, ?)",
+                """
+                INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
                 [
-                    (tpl2_id, 1, 1, 4, "6-8"),
-                    (tpl2_id, 2, 2, 3, "8-10"),
-                    (tpl2_id, 8, 3, 3, "8-10"),
-                    (tpl2_id, 9, 4, 4, "12-15"),
-                    (tpl2_id, 11, 5, 3, "10-12"),
+                    (tpl2_id, 1, 1, 4, "6-8", 30.0),    # Bench 30 kg
+                    (tpl2_id, 2, 2, 3, "8-10", 12.5),   # Šikmý tlak jednoručky 12.5 kg
+                    (tpl2_id, 8, 3, 3, "8-10", 20.0),   # OHP 20 kg
+                    (tpl2_id, 9, 4, 4, "12-15", 6.0),   # Upažování 6 kg
+                    (tpl2_id, 11, 5, 3, "10-12", 15.0), # Triceps kladka 15 kg
                 ],
             )
 

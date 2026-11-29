@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block titulek %}Aktivní trénink – Repify{% endblock %}
+
+{% block obsah %}
+<h1>Aktivní trénink: {{ trenink.template_name or "Vlastní trénink" }}</h1>
+
+<section class="pomucky-mrizka">
+    <article class="karta">
+        <h2>Odpočet pauzy (Rest Timer)</h2>
+        <p class="velke-cislo" id="casovac-displej">01:30</p>
+        <div class="hero-akce">
+            <button type="button" class="tlacitko" id="btn-start-timer">Spustit 90 s</button>
+            <button type="button" class="tlacitko tlacitko-sekundarni" id="btn-reset-timer">Vynulovat</button>
+        </div>
+    </article>
+
+    <article class="karta">
+        <h2>Kalkulačka kotoučů (20 kg osa)</h2>
+        <div class="pole">
+            <label for="cilova-vaha">Celková váha činky (kg)</label>
+            <input id="cilova-vaha" type="number" step="2.5" min="20" max="400" value="80">
+        </div>
+        <p id="vypocet-kotoucu">Na každou stranu osy (celkem 30 kg na stranu): <strong>1× 20 kg, 1× 10 kg</strong></p>
+    </article>
+</section>
+
+{% for blok in bloky_cviku %}
+    <section class="trenink-blok">
+        <h2>{{ loop.index }}. {{ blok.exercise_name }} <span class="partie">({{ blok.muscle_group }})</span></h2>
+        {% if blok.posledni_vykon %}
+            <p class="napoveda">Minule: <strong>{{ blok.posledni_vykon.weight_kg }} kg &times; {{ blok.posledni_vykon.reps }} op.</strong></p>
+        {% else %}
+            <p class="napoveda">Zatím bez záznamu z minulého tréninku.</p>
+        {% endif %}
+
+        <div class="tabulka-obal">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Série</th>
+                        <th>Váha (kg)</th>
+                        <th>Opakování</th>
+                        <th>Splněno</th>
+                        <th>Akce</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in blok.serie %}
+                        <tr>
+                            <form method="post" action="/workouts/active/{{ trenink.id }}/set/{{ s.id }}">
+                                <td><strong>#{{ s.set_number }}</strong></td>
+                                <td>
+                                    <input type="number" step="0.5" min="0" name="weight_kg" value="{{ s.weight_kg }}" class="maly-vstup">
+                                </td>
+                                <td>
+                                    <input type="number" min="0" name="reps" value="{{ s.reps }}" class="maly-vstup">
+                                </td>
+                                <td>
+                                    <input type="checkbox" name="is_completed" value="1" {% if s.is_completed %}checked{% endif %} class="velky-checkbox">
+                                </td>
+                                <td>
+                                    <button type="submit" class="tlacitko tlacitko-maly">Uložit</button>
+                                </td>
+                            </form>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ blok.exercise_id }}" class="odsazeny-formular">
+            <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">+ Přidat sérii</button>
+        </form>
+    </section>
+{% endfor %}
+
+<section class="karta dokonceni-blok">
+    <h2>Dokončení tréninku</h2>
+    <form method="post" action="/workouts/active/{{ trenink.id }}/finish" class="formular">
+        <div class="pole">
+            <label for="note">Poznámka k tréninku (nepovinné)</label>
+            <input id="note" name="note" type="text" placeholder="Např. dobrý pocit, lehčí přechod na novou váhu...">
+        </div>
+        <button type="submit" class="tlacitko">✓ Dokončit trénink a spočítat tonáž</button>
+    </form>
+</section>
+
+<script src="{{ url_for('static', path='app.js') }}"></script>
+{% endblock %}

@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from app.database import init_db
 from app.dependencies import MaybeUser
-from app.routers import auth, pages
+from app.routers import auth, pages, workouts
 
 
 @asynccontextmanager
@@ -24,6 +24,7 @@ templates = Jinja2Templates(directory=BASE_DIR / "templates")
 # Zapojení routerů
 app.include_router(auth.router)
 app.include_router(pages.router)
+app.include_router(workouts.router)
 
 
 @app.get("/", response_class=HTMLResponse)

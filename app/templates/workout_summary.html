@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block titulek %}Shrnutí tréninku – Repify{% endblock %}
+
+{% block obsah %}
+<h1>Trénink dokončen!</h1>
+<p class="uspech">Skvělá práce! Tvůj trénink <strong>{{ trenink.template_name or "Vlastní trénink" }}</strong> byl uložen do historie.</p>
+
+<section class="funkce-mrizka">
+    <article class="karta">
+        <h2>Celková tonáž</h2>
+        <p class="velke-cislo">{{ trenink.total_tonnage_kg }} kg</p>
+        <p>Součet (váha &times; opakování) u splněných sérií.</p>
+    </article>
+
+    <article class="karta">
+        <h2>Aktuální Streak</h2>
+        <p class="velke-cislo">{{ user.current_streak }} týdnů</p>
+        <p>Tvůj streak byl aktualizován.</p>
+    </article>
+
+    <article class="karta">
+        <h2>Poznámka</h2>
+        <p>{{ trenink.note or "Bez poznámky." }}</p>
+    </article>
+</section>
+
+<h2>Přehled odcvičených sérií</h2>
+{% for blok in bloky_cviku %}
+    <h3>{{ blok.exercise_name }}</h3>
+    <ul>
+        {% for s in blok.serie %}
+            <li>
+                Série #{{ s.set_number }}: <strong>{{ s.weight_kg }} kg</strong> &times; <strong>{{ s.reps }} op.</strong>
+                {% if s.is_completed %}&mdash; <em>splněno</em>{% else %}&mdash; <em>nesplněno</em>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endfor %}
+
+<div class="hero-akce">
+    <a href="/dashboard" class="tlacitko">Zpět na Dashboard</a>
+    <a href="/templates" class="tlacitko tlacitko-sekundarni">Další trénink</a>
+</div>
+{% endblock %}
