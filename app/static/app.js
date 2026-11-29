@@ -25,6 +25,19 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // 1b. Rozkliknutí seznamu cviků v kartě šablony
+    document.querySelectorAll(".sablona-rozklik-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const seznamId = btn.dataset.target;
+            const seznam = seznamId ? document.getElementById(seznamId) : null;
+            if (!seznam) return;
+            const budeOtevreno = seznam.classList.contains("skryto");
+            seznam.classList.toggle("skryto", !budeOtevreno);
+            btn.setAttribute("aria-expanded", String(budeOtevreno));
+            btn.innerHTML = budeOtevreno ? "Skrýt cviky &#9652;" : "Rozkliknout cviky &#9662;";
+        });
+    });
+
     // 2. Aktivní trénink – telefonní displej a odpočet pauzy
     const displej = document.getElementById("mobil-displej");
     const obrCvik = document.getElementById("obrazovka-cvik");

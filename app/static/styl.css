@@ -1537,3 +1537,51 @@ footer {
     padding-top: 10px;
     border-top: 1px solid #E2E8F0;
 }
+
+/* =========================================================
+   JEDNOTNÁ VÝŠKA KARET ŠABLON A ROZKLIKNUTÍ CVIKŮ
+   ========================================================= */
+.dash-sablony-mrizka {
+    align-items: stretch;
+}
+
+.sablona-detail-karta {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.sablona-karta-hlavni {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.sablona-popis-pevny {
+    min-height: 2.7rem;
+}
+
+.sablona-stat-pruh {
+    margin-top: auto;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sablona-rozklik-btn {
+    border: 0;
+    background: white;
+    color: var(--tmava);
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid #CBD5E1;
+}
+
+.sablona-rozklik-btn:hover {
+    background: #E0F2FE;
+    border-color: var(--akcent);
+}

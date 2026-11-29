@@ -81,25 +81,31 @@
                 {% set celkem_serii = s.cviky | sum(attribute='target_sets') %}
 
                 <article class="dash-sablona-karta sablona-detail-karta tema-{{ tema }}">
-                    <div>
+                    <div class="sablona-karta-hlavni">
                         <div class="dash-sablona-top">
                             <span class="dash-zamereni-stit stit-{{ tema }}">{{ s.focus or "Full Body" }}</span>
                             <span class="dash-sablona-meta">Pauza {{ s.rest_seconds }} s</span>
                         </div>
 
                         <h3 class="dash-sablona-nazev sablona-nadpis-odsazeny">{{ s.name }}</h3>
-                        {% if s.description %}
-                            <p class="dash-sablona-popis">{{ s.description }}</p>
-                        {% endif %}
+                        <p class="dash-sablona-popis sablona-popis-pevny">
+                            {{ s.description or "Tréninkový plán připravený ke spuštění." }}
+                        </p>
 
                         <div class="sablona-stat-pruh">
-                            <span><strong>{{ s.cviky | length }}</strong> cviků</span>
-                            <span>&middot;</span>
-                            <span><strong>{{ celkem_serii }}</strong> sérií celkem</span>
+                            <span><strong>{{ s.cviky | length }}</strong> cviků &middot; <strong>{{ celkem_serii }}</strong> sérií</span>
+                            {% if s.cviky %}
+                                <button type="button"
+                                        class="sablona-rozklik-btn"
+                                        data-target="cviky-moje-{{ s.id }}"
+                                        aria-expanded="false">
+                                    Rozkliknout cviky &#9662;
+                                </button>
+                            {% endif %}
                         </div>
 
                         {% if s.cviky %}
-                            <ul class="sablona-cviky-seznam">
+                            <ul class="sablona-cviky-seznam skryto" id="cviky-moje-{{ s.id }}">
                                 {% for c in s.cviky %}
                                     <li class="sablona-cvik-radek">
                                         <span class="sablona-cvik-nazev">{{ c.name or c.exercise_name }}</span>
@@ -107,14 +113,12 @@
                                     </li>
                                 {% endfor %}
                             </ul>
-                        {% else %}
-                            <p class="napoveda sablona-prazdne">Zatím bez přiřazených cviků.</p>
                         {% endif %}
                     </div>
 
                     <div class="dash-sablona-akce sablona-paticka-akce">
                         <form method="post" action="/workouts/start/{{ s.id }}" class="dash-inline-form">
-                            <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit trénink</button>
+                            <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit</button>
                         </form>
                         <a href="/templates/{{ s.id }}/edit" class="tlacitko tlacitko-sekundarni tlacitko-maly">&#9881; Nastavení</a>
                     </div>
@@ -142,25 +146,31 @@
             {% set celkem_serii = s.cviky | sum(attribute='target_sets') %}
 
             <article class="dash-sablona-karta sablona-detail-karta tema-{{ tema }}">
-                <div>
+                <div class="sablona-karta-hlavni">
                     <div class="dash-sablona-top">
                         <span class="dash-zamereni-stit stit-{{ tema }}">{{ s.focus or "Full Body" }}</span>
                         <span class="dash-sablona-meta">Pauza {{ s.rest_seconds }} s</span>
                     </div>
 
                     <h3 class="dash-sablona-nazev sablona-nadpis-odsazeny">{{ s.name }}</h3>
-                    {% if s.description %}
-                        <p class="dash-sablona-popis">{{ s.description }}</p>
-                    {% endif %}
+                    <p class="dash-sablona-popis sablona-popis-pevny">
+                        {{ s.description or "Systémový tréninkový plán." }}
+                    </p>
 
                     <div class="sablona-stat-pruh">
-                        <span><strong>{{ s.cviky | length }}</strong> cviků</span>
-                        <span>&middot;</span>
-                        <span><strong>{{ celkem_serii }}</strong> sérií celkem</span>
+                        <span><strong>{{ s.cviky | length }}</strong> cviků &middot; <strong>{{ celkem_serii }}</strong> sérií</span>
+                        {% if s.cviky %}
+                            <button type="button"
+                                    class="sablona-rozklik-btn"
+                                    data-target="cviky-sys-{{ s.id }}"
+                                    aria-expanded="false">
+                                Rozkliknout cviky &#9662;
+                            </button>
+                        {% endif %}
                     </div>
 
                     {% if s.cviky %}
-                        <ul class="sablona-cviky-seznam">
+                        <ul class="sablona-cviky-seznam skryto" id="cviky-sys-{{ s.id }}">
                             {% for c in s.cviky %}
                                 <li class="sablona-cvik-radek">
                                     <span class="sablona-cvik-nazev">{{ c.name or c.exercise_name }}</span>
@@ -173,7 +183,7 @@
 
                 <div class="dash-sablona-akce sablona-paticka-akce">
                     <form method="post" action="/workouts/start/{{ s.id }}" class="dash-inline-form">
-                        <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit trénink</button>
+                        <button type="submit" class="tlacitko tlacitko-maly">&#9654; Spustit</button>
                     </form>
                     <form method="post" action="/templates/{{ s.id }}/copy" class="dash-inline-form">
                         <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">Uložit kopii</button>
