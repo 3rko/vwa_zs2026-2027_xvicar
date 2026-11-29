@@ -28,3 +28,41 @@ def prirad_roli(db: sqlite3.Connection, user_id: int, role_code: str) -> None:
             "INSERT INTO user_roles (user_id, role_id, valid_from) VALUES (?, ?, ?)",
             (user_id, role["id"], nyni),
         )
+
+
+def zmen_roli_v_case(db: sqlite3.Connection, user_id: int, nova_role_code: str) -> bool:
+    """
+    Ukončí dosavadní aktivní záznamy rolí uživatele nastavením valid_to = teď
+    a vloží nový řádek s novou rolí platnou od teď (zachová historii).
+    """
+    role = db.execute("SELECT id FROM roles WHERE code = ?", (nova_role_code,)).fetchone()
+    uzivatel = db.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not role or not uzivatel:
+        return False
+
+    nyni = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    db.execute(
+        """
+        UPDATE user_roles
+        SET valid_to = ?
+        WHERE user_id = ?
+          AND valid_from <= ?
+          AND (valid_to IS NULL OR valid_to > ?)
+        """,
+        (nyni, user_id, nyni, nyni),
+    )
+    db.execute(
+        "INSERT INTO user_roles (user_id, role_id, valid_from) VALUES (?, ?, ?)",
+        (user_id, role["id"], nyni),
+    )
+    return True
+
+
+def seznam_uzivatelu_s_rolemi(db: sqlite3.Connection) -> list[dict]:
+    """Vrátí seznam uživatelů včetně jejich aktuálně platných rolí."""
+    uzivatele = db.execute(
+        "SELECT id, username, email, current_streak, friend_code, created_at FROM users ORDER BY id ASC"
+    ).fetchall()
+    for u in uzivatele:
+        u["roles"] = aktualni_role(db, u["id"])
+    return uzivatele

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block titulek %}Administrace – Repify{% endblock %}
+
+{% block obsah %}
+<h1>Administrátorský panel</h1>
+
+{% if zprava %}
+    <p class="uspech">{{ zprava }}</p>
+{% endif %}
+
+{% if chyba %}
+    <p class="chyba">{{ chyba }}</p>
+{% endif %}
+
+<h2>Správa uživatelů a rolí v čase</h2>
+<div class="tabulka-obal">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Uživatel</th>
+                <th>E-mail</th>
+                <th>Aktuální role</th>
+                <th>Změna role (platí od teď)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in uzivatele %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td><strong>{{ u.username }}</strong></td>
+                    <td>{{ u.email }}</td>
+                    <td>{{ ", ".join(u.roles) if u.roles else "žádná" }}</td>
+                    <td>
+                        <form method="post" action="/admin/users/{{ u.id }}/role" class="inline-form">
+                            <select name="role_code">
+                                <option value="athlete" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>athlete</option>
+                                <option value="admin" {% if "admin" in u.roles %}selected{% endif %}>admin</option>
+                            </select>
+                            <button type="submit" class="tlacitko tlacitko-maly">Uložit roli</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="dva-sloupce odsazeny-blok">
+    <section class="karta">
+        <h2>Přidat cvik do globálního katalogu</h2>
+        <form method="post" action="/admin/exercises" class="formular">
+            <div class="pole">
+                <label for="admin-ex-name">Název cviku</label>
+                <input id="admin-ex-name" name="name" type="text" placeholder="Např. Hack Squat" required>
+            </div>
+
+            <div class="pole">
+                <label for="admin-ex-muscle">Svalová partie</label>
+                <select id="admin-ex-muscle" name="muscle_group" required>
+                    <option value="Chest">Chest</option>
+                    <option value="Back">Back</option>
+                    <option value="Legs">Legs</option>
+                    <option value="Shoulders">Shoulders</option>
+                    <option value="Arms">Arms</option>
+                    <option value="Core">Core</option>
+                </select>
+            </div>
+
+            <div class="pole">
+                <label for="admin-ex-desc">Popis cviku</label>
+                <input id="admin-ex-desc" name="description" type="text" placeholder="Krátký popis provedení">
+            </div>
+
+            <div class="pole">
+                <label class="checkbox-radek">
+                    <input type="checkbox" name="is_weighted" value="1" checked>
+                    Cvik se zátěží (kg)
+                </label>
+            </div>
+
+            <button type="submit" class="tlacitko">+ Přidat cvik</button>
+        </form>
+    </section>
+
+    <section class="karta">
+        <h2>Aktuální katalog cviků ({{ cviky | length }})</h2>
+        <ul>
+            {% for c in cviky %}
+                <li><strong>{{ c.name }}</strong> &mdash; {{ c.muscle_group }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}
