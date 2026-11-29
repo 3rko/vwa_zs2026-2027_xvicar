@@ -1735,3 +1735,9 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+
+.edit-hromadne-ulozit-radek {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}

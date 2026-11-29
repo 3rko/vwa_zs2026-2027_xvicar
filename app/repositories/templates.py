@@ -236,3 +236,25 @@ def zkopiruj_sablonu(db: sqlite3.Connection, zdrojova_id: int, cilovy_user_id: i
         )
 
     return nova_id
+
+def uloz_vsechny_polozky_sablony(
+    db: sqlite3.Connection,
+    template_id: int,
+    polozky_data: list[tuple[int, int, str, float]],
+) -> None:
+    """Hromadně uloží série, opakování a váhu pro všechny předané položky šablony."""
+    for item_id, target_sets, target_reps, target_weight_kg in polozky_data:
+        db.execute(
+            """
+            UPDATE template_exercises
+            SET target_sets = ?, target_reps = ?, target_weight_kg = ?
+            WHERE id = ? AND template_id = ?
+            """,
+            (
+                max(1, int(target_sets)),
+                str(target_reps).strip() or "8-12",
+                max(0.0, float(target_weight_kg)),
+                int(item_id),
+                int(template_id),
+            ),
+        )

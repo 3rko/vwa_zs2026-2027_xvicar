@@ -275,6 +275,34 @@ def ulozit_nastaveni_sablony(
     return RedirectResponse(f"/templates/{template_id}/edit?ulozeno=1", status_code=303)
 
 
+@router.post("/templates/{template_id}/exercises/bulk-save")
+def ulozit_vsechny_cviky_v_sablone_akce(
+    template_id: int,
+    db: Db,
+    user: MaybeUser,
+    item_id: list[int] = Form(default=[]),
+    target_sets: list[int] = Form(default=[]),
+    target_reps: list[str] = Form(default=[]),
+    target_weight_kg: list[float] = Form(default=[]),
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    sablona = tpl_repo.podle_id(db, template_id)
+    if not _muze_upravovat_sablonu(sablona, user):
+        return RedirectResponse("/templates", status_code=303)
+
+    polozky_data = []
+    for idx, p_id in enumerate(item_id):
+        sady = target_sets[idx] if idx < len(target_sets) else 3
+        opakovani = target_reps[idx] if idx < len(target_reps) else "8-12"
+        vaha = target_weight_kg[idx] if idx < len(target_weight_kg) else 0.0
+        polozky_data.append((p_id, sady, opakovani, vaha))
+
+    tpl_repo.uloz_vsechny_polozky_sablony(db, template_id, polozky_data)
+    return RedirectResponse(f"/templates/{template_id}/edit?ulozeno=1", status_code=303)
+
+
 @router.post("/templates/{template_id}/exercises/add")
 def pridat_cvik_do_sablony_akce(
     template_id: int,
