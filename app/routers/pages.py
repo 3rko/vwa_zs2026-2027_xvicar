@@ -8,6 +8,8 @@ from app.dependencies import Db, MaybeUser
 from app.repositories import exercises as exercises_repo
 from app.repositories import templates as tpl_repo
 from app.repositories import users as users_repo
+from app.repositories import workouts as workouts_repo
+
 
 router = APIRouter(tags=["Hlavní stránky"])
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent.parent / "templates")
@@ -353,3 +355,19 @@ def vytvorit_novy_cvik_a_pridat(
         )
 
     return RedirectResponse(f"/templates/{template_id}/edit?ulozeno=1", status_code=303)
+
+@router.get("/history", response_class=HTMLResponse)
+def historie_stranka(request: Request, db: Db, user: MaybeUser):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    treninky = workouts_repo.historie_treninku(db, user["id"])
+    return templates.TemplateResponse(
+        request,
+        "history.html",
+        {
+            "user": user,
+            "treninky": treninky,
+        },
+    )
+

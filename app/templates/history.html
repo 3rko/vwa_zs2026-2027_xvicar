@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block titulek %}Historie tréninků – Repify{% endblock %}
+
+{% block obsah %}
+<h1>Historie dokončených tréninků</h1>
+
+{% if treninky %}
+    <div class="tabulka-obal">
+        <table>
+            <thead>
+                <tr>
+                    <th>Datum dokončení</th>
+                    <th>Plán / Šablona</th>
+                    <th>Splněné série</th>
+                    <th>Celková tonáž</th>
+                    <th>Poznámka</th>
+                    <th>Detail</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in treninky %}
+                    <tr>
+                        <td>{{ t.end_time or t.start_time }}</td>
+                        <td><strong>{{ t.template_name or "Vlastní trénink" }}</strong></td>
+                        <td>{{ t.total_sets }}</td>
+                        <td><strong>{{ t.total_tonnage_kg }} kg</strong></td>
+                        <td>{{ t.note or "–" }}</td>
+                        <td><a href="/workouts/summary/{{ t.id }}">Zobrazit souhrn</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p>Zatím nemáš žádné dokončené tréninky. Běž na <a href="/templates">Šablony</a> a spusť svůj první trénink!</p>
+{% endif %}
+{% endblock %}
