@@ -1655,3 +1655,83 @@ footer {
     padding-top: 14px;
     border-top: 1px solid #E2E8F0;
 }
+
+/* =========================================================
+   NASTAVENÍ ŠABLONY – TABULKA CVIKŮ A FORMULÁŘE PŘIDÁNÍ
+   ========================================================= */
+.edit-cviky-tabulka th,
+.edit-cviky-tabulka td {
+    vertical-align: middle;
+}
+
+.edit-cislo-vstup {
+    width: 82px;
+    padding: 6px 8px;
+    border: 1px solid var(--okraj);
+    border-radius: 8px;
+    font-weight: 700;
+    text-align: center;
+    background: white;
+    color: var(--text);
+}
+
+.edit-text-vstup {
+    width: 88px;
+    padding: 6px 8px;
+    border: 1px solid var(--okraj);
+    border-radius: 8px;
+    font-weight: 700;
+    text-align: center;
+    background: white;
+    color: var(--text);
+}
+
+.edit-btn-odebrat {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.edit-btn-odebrat:hover {
+    background: #FCA5A5;
+    color: #7F1D1D;
+}
+
+.edit-akcni-karta {
+    border-top: 4px solid var(--akcent);
+    border-radius: 16px;
+}
+
+.edit-form-plny {
+    max-width: none;
+    margin: 12px 0 0;
+}
+
+.edit-dvojice-poli {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.edit-trojice-poli {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.edit-form-plny input,
+.edit-form-plny select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--okraj);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: white;
+    color: var(--text);
+}
+
+@media (max-width: 56rem) {
+    .edit-dvojice-poli,
+    .edit-trojice-poli {
+        grid-template-columns: 1fr;
+    }
+}

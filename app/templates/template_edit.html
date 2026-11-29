@@ -3,186 +3,258 @@
 {% block titulek %}Nastavení šablony – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Nastavení šablony: {{ sablona.name }}</h1>
-
-<p><a href="/templates">&larr; Zpět na seznam šablon</a></p>
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Úprava tréninkového plánu</span>
+        <h1 class="dash-titulek">{{ sablona.name }}</h1>
+    </div>
+    <div class="dash-souhrn-odznaky">
+        <span class="dash-odznak">Cviky v plánu: <strong>{{ cviky_v_planu | length }}</strong></span>
+        <span class="dash-odznak">Pauza: <strong>{{ sablona.rest_seconds }} s</strong></span>
+        <a href="/templates" class="tlacitko tlacitko-sekundarni tlacitko-maly">&larr; Zpět na šablony</a>
+    </div>
+</div>
 
 {% if ulozeno %}
-    <p class="uspech">Změny v nastavení šablony byly uloženy.</p>
+    <p class="uspech">Změny v šabloně byly uloženy.</p>
 {% endif %}
 
 {% if chyba %}
     <p class="chyba">{{ chyba }}</p>
 {% endif %}
 
-<section class="karta">
+<!-- ZÁKLADNÍ PARAMETRY A ČASOVAČ ODPOČINKU -->
+<section class="karta sablony-tvorba-karta">
     <h2>Základní parametry a časovač odpočinku</h2>
-    <form method="post" action="/templates/{{ sablona.id }}/edit" class="formular">
+    <p class="napoveda">Uprav název plánu, zaměření, výchozí pauzu mezi sériemi i popis.</p>
+
+    <form method="post" action="/templates/{{ sablona.id }}/edit" class="sablony-form-mrizka">
         <div class="pole">
-            <label for="name">Název tréninku</label>
-            <input id="name" name="name" type="text" value="{{ sablona.name }}" required>
+            <label for="edit-tpl-name">Název tréninku</label>
+            <input id="edit-tpl-name" name="name" type="text" value="{{ sablona.name }}" required>
         </div>
 
         <div class="pole">
-            <label for="focus">Zaměření</label>
-            <input id="focus" name="focus" type="text" value="{{ sablona.focus or '' }}">
+            <label for="edit-tpl-focus">Zaměření</label>
+            <input id="edit-tpl-focus" name="focus" type="text" value="{{ sablona.focus or 'Full Body' }}" required>
         </div>
 
         <div class="pole">
-            <label for="rest_seconds">Délka odpočinku po sérii (sekundy)</label>
-            <input id="rest_seconds" name="rest_seconds" type="number" min="10" max="600" value="{{ sablona.rest_seconds or 90 }}" required>
+            <label for="edit-tpl-rest">Délka odpočinku po sérii (s)</label>
+            <input id="edit-tpl-rest" name="rest_seconds" type="number" min="15" max="600" value="{{ sablona.rest_seconds or 90 }}" required>
         </div>
 
-        <div class="pole">
-            <label for="description">Popis tréninku</label>
-            <input id="description" name="description" type="text" value="{{ sablona.description or '' }}">
+        <div class="pole sablony-pole-popis">
+            <label for="edit-tpl-desc">Popis tréninku</label>
+            <input id="edit-tpl-desc" name="description" type="text" value="{{ sablona.description or '' }}" placeholder="Krátký popis zaměření tréninku">
         </div>
 
-        <button type="submit" class="tlacitko">Uložit nastavení tréninku</button>
+        <div class="sablony-form-akce">
+            <button type="submit" class="tlacitko">Uložit nastavení tréninku</button>
+        </div>
     </form>
 </section>
 
-<h2>Cviky v této šabloně (pořadí, série, opakování, váha)</h2>
-{% if cviky_v_planu %}
-    <div class="tabulka-obal">
-        <table>
-            <thead>
-                <tr>
-                    <th>Pořadí</th>
-                    <th>Cvik</th>
-                    <th>Série</th>
-                    <th>Opakování</th>
-                    <th>Váha (kg)</th>
-                    <th>Uložit</th>
-                    <th>Přesun / Odebrat</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for c in cviky_v_planu %}
-                    <tr>
-                        <td><strong>#{{ c.order_index }}</strong></td>
-                        <td>{{ c.name }} <span class="partie">({{ c.muscle_group }})</span></td>
-                        <form method="post" action="/templates/{{ sablona.id }}/exercises/{{ c.id }}/update">
-                            <td>
-                                <input type="number" name="target_sets" min="1" max="20" value="{{ c.target_sets }}" class="maly-vstup" required>
-                            </td>
-                            <td>
-                                <input type="text" name="target_reps" value="{{ c.target_reps }}" class="maly-vstup" required>
-                            </td>
-                            <td>
-                                <input type="number" step="0.5" min="0" name="target_weight_kg" value="{{ c.target_weight_kg or 0 }}" class="maly-vstup" required>
-                            </td>
-                            <td>
-                                <button type="submit" class="tlacitko tlacitko-maly">Uložit</button>
-                            </td>
-                        </form>
-                        <td class="akce-bunka">
-                            <form method="post" action="/templates/{{ sablona.id }}/exercises/{{ c.id }}/move" class="inline-form">
-                                <input type="hidden" name="direction" value="up">
-                                <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly" {% if loop.first %}disabled{% endif %}>&uarr;</button>
-                            </form>
-                            <form method="post" action="/templates/{{ sablona.id }}/exercises/{{ c.id }}/move" class="inline-form">
-                                <input type="hidden" name="direction" value="down">
-                                <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly" {% if loop.last %}disabled{% endif %}>&darr;</button>
-                            </form>
-                            <form method="post" action="/templates/{{ sablona.id }}/exercises/{{ c.id }}/delete" class="inline-form">
-                                <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">Odebrat</button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<!-- CVIKY V TÉTO ŠABLONĚ -->
+<section class="dash-sekce">
+    <div class="dash-sekce-hlavicka">
+        <div>
+            <h2>Cviky v této šabloně</h2>
+            <p class="napoveda">Uprav cílový počet sérií, opakování, výchozí váhu nebo změň pořadí cviků.</p>
+        </div>
     </div>
-{% else %}
-    <p>V této šabloně zatím nejsou žádné cviky. Přidej je z databáze cviků níže.</p>
-{% endif %}
 
+    {% if cviky_v_planu %}
+        <div class="tabulka-obal">
+            <table class="edit-cviky-tabulka">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Cvik</th>
+                        <th>Série</th>
+                        <th>Opakování</th>
+                        <th>Váha (kg)</th>
+                        <th>Uložit</th>
+                        <th>Pořadí / Akce</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for polozka in cviky_v_planu %}
+                        <tr>
+                            <td><strong>#{{ loop.index }}</strong></td>
+                            <td>
+                                <strong>{{ polozka.name }}</strong>
+                                <span class="partie">({{ polozka.muscle_group }})</span>
+                            </td>
+                            <td>
+                                <input type="number"
+                                       name="target_sets"
+                                       form="form-polozka-{{ polozka.id }}"
+                                       min="1"
+                                       max="20"
+                                       value="{{ polozka.target_sets }}"
+                                       class="maly-vstup edit-cislo-vstup"
+                                       required>
+                            </td>
+                            <td>
+                                <input type="text"
+                                       name="target_reps"
+                                       form="form-polozka-{{ polozka.id }}"
+                                       value="{{ polozka.target_reps }}"
+                                       class="maly-vstup edit-text-vstup"
+                                       required>
+                            </td>
+                            <td>
+                                <input type="number"
+                                       name="target_weight_kg"
+                                       form="form-polozka-{{ polozka.id }}"
+                                       step="0.5"
+                                       min="0"
+                                       value="{{ polozka.target_weight_kg }}"
+                                       class="maly-vstup edit-cislo-vstup"
+                                       required>
+                            </td>
+                            <td class="akce-bunka">
+                                <form id="form-polozka-{{ polozka.id }}"
+                                      method="post"
+                                      action="/templates/{{ sablona.id }}/exercises/{{ polozka.id }}/update"
+                                      class="inline-form">
+                                    <button type="submit" class="tlacitko tlacitko-maly">Uložit</button>
+                                </form>
+                            </td>
+                            <td class="akce-bunka">
+                                <form method="post"
+                                      action="/templates/{{ sablona.id }}/exercises/{{ polozka.id }}/move"
+                                      class="inline-form">
+                                    <input type="hidden" name="direction" value="up">
+                                    <button type="submit"
+                                            class="tlacitko tlacitko-sekundarni tlacitko-maly"
+                                            title="Posunout výše"
+                                            {% if loop.first %}disabled{% endif %}>&uarr;</button>
+                                </form>
+
+                                <form method="post"
+                                      action="/templates/{{ sablona.id }}/exercises/{{ polozka.id }}/move"
+                                      class="inline-form">
+                                    <input type="hidden" name="direction" value="down">
+                                    <button type="submit"
+                                            class="tlacitko tlacitko-sekundarni tlacitko-maly"
+                                            title="Posunout níže"
+                                            {% if loop.last %}disabled{% endif %}>&darr;</button>
+                                </form>
+
+                                <form method="post"
+                                      action="/templates/{{ sablona.id }}/exercises/{{ polozka.id }}/delete"
+                                      class="inline-form">
+                                    <button type="submit"
+                                            class="tlacitko tlacitko-maly edit-btn-odebrat"
+                                            title="Odebrat cvik ze šablony">Odebrat</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="napoveda">V této šabloně zatím nejsou žádné cviky. Přidej první cvik pomocí formulářů níže.</p>
+    {% endif %}
+</section>
+
+<!-- PŘIDÁNÍ EXISTUJÍCÍHO NEBO NOVÉHO CVIKU -->
 <div class="dva-sloupce odsazeny-blok">
-    <section class="karta">
+    <section class="karta edit-akcni-karta">
         <h2>Přidat cvik z databáze cviků</h2>
-        <form method="post" action="/templates/{{ sablona.id }}/exercises/add" class="formular">
+        <p class="napoveda">Vyber cvik ze seznamu a nastav pro něj výchozí série, opakování a váhu.</p>
+
+        <form method="post" action="/templates/{{ sablona.id }}/exercises/add" class="formular edit-form-plny">
             <div class="pole">
-                <label for="exercise_id">Vybrat cvik</label>
-                <select id="exercise_id" name="exercise_id" required>
-                    {% for ex in katalog_cviku %}
-                        <option value="{{ ex.id }}">{{ ex.name }} ({{ ex.muscle_group }})</option>
+                <label for="add-ex-select">Vybrat cvik</label>
+                <select id="add-ex-select" name="exercise_id" required>
+                    {% for cvik in katalog_cviku %}
+                        <option value="{{ cvik.id }}">{{ cvik.name }} ({{ cvik.muscle_group }})</option>
                     {% endfor %}
                 </select>
             </div>
 
-            <div class="pole">
-                <label for="add_sets">Počet sérií</label>
-                <input id="add_sets" name="target_sets" type="number" min="1" max="20" value="3" required>
+            <div class="edit-trojice-poli">
+                <div class="pole">
+                    <label for="add-ex-sets">Počet sérií</label>
+                    <input id="add-ex-sets" name="target_sets" type="number" min="1" max="20" value="3" required>
+                </div>
+
+                <div class="pole">
+                    <label for="add-ex-reps">Cílová opakování</label>
+                    <input id="add-ex-reps" name="target_reps" type="text" value="8-12" required>
+                </div>
+
+                <div class="pole">
+                    <label for="add-ex-weight">Výchozí váha (kg)</label>
+                    <input id="add-ex-weight" name="target_weight_kg" type="number" step="0.5" min="0" value="0" required>
+                </div>
             </div>
 
-            <div class="pole">
-                <label for="add_reps">Cílová opakování</label>
-                <input id="add_reps" name="target_reps" type="text" value="8-12" required>
-            </div>
-
-            <div class="pole">
-                <label for="add_weight">Výchozí váha (kg)</label>
-                <input id="add_weight" name="target_weight_kg" type="number" step="0.5" min="0" value="20" required>
-            </div>
-
-            <button type="submit" class="tlacitko">+ Přidat cvik do šablony</button>
+            <button type="submit" class="tlacitko">+ Přidat cvik do plánu</button>
         </form>
     </section>
 
-    <section class="karta">
+    <section class="karta edit-akcni-karta">
         <h2>Vytvořit nový cvik do databáze a přidat</h2>
-        <form method="post" action="/templates/{{ sablona.id }}/catalog/create" class="formular">
+        <p class="napoveda">Chybí ti v katalogu konkrétní cvik? Vytvoř ho a rovnou zařaď do šablony.</p>
+
+        <form method="post" action="/templates/{{ sablona.id }}/catalog/create" class="formular edit-form-plny">
             <div class="pole">
-                <label for="new_ex_name">Název nového cviku</label>
-                <input id="new_ex_name" name="name" type="text" placeholder="Např. Leg Press" required>
+                <label for="new-ex-name">Název nového cviku</label>
+                <input id="new-ex-name" name="name" type="text" placeholder="Např. Hack Squat" required>
+            </div>
+
+            <div class="edit-dvojice-poli">
+                <div class="pole">
+                    <label for="new-ex-equipment">Typ náčiní</label>
+                    <select id="new-ex-equipment" name="equipment_type">
+                        <option value="barbell">Osa / velká činka (kotouče)</option>
+                        <option value="dumbbell">Jednoručky / stroj / kladka</option>
+                        <option value="bodyweight">Vlastní váha</option>
+                    </select>
+                </div>
+
+                <div class="pole">
+                    <label for="new-ex-muscle">Svalová partie</label>
+                    <select id="new-ex-muscle" name="muscle_group" required>
+                        <option value="Chest">Chest (Prsa)</option>
+                        <option value="Back">Back (Záda)</option>
+                        <option value="Legs">Legs (Nohy)</option>
+                        <option value="Shoulders">Shoulders (Ramena)</option>
+                        <option value="Arms">Arms (Paže)</option>
+                        <option value="Core">Core (Střed těla)</option>
+                    </select>
+                </div>
             </div>
 
             <div class="pole">
-                <label for="new_ex_equipment">Typ náčiní</label>
-                <select id="new_ex_equipment" name="equipment_type">
-                    <option value="barbell">Osa / velká činka (počítá kotouče)</option>
-                    <option value="dumbbell">Jednoručky / stroj / kladka (bez kotoučů na osu)</option>
-                    <option value="bodyweight">Vlastní váha (bez zátěže na osu)</option>
-                </select>
+                <label for="new-ex-desc">Popis cviku (nepovinné)</label>
+                <input id="new-ex-desc" name="description" type="text" placeholder="Krátký tip na techniku nebo provedení">
             </div>
 
+            <div class="edit-trojice-poli">
+                <div class="pole">
+                    <label for="new-ex-sets">Počet sérií</label>
+                    <input id="new-ex-sets" name="target_sets" type="number" min="1" max="20" value="3" required>
+                </div>
 
-            <div class="pole">
-                <label for="new_ex_muscle">Svalová partie</label>
-                <select id="new_ex_muscle" name="muscle_group" required>
-                    <option value="Chest">Chest (Prsa)</option>
-                    <option value="Back">Back (Záda)</option>
-                    <option value="Legs">Legs (Nohy)</option>
-                    <option value="Shoulders">Shoulders (Ramena)</option>
-                    <option value="Arms">Arms (Paže)</option>
-                    <option value="Core">Core (Střed těla)</option>
-                </select>
+                <div class="pole">
+                    <label for="new-ex-reps">Cílová opakování</label>
+                    <input id="new-ex-reps" name="target_reps" type="text" value="8-12" required>
+                </div>
+
+                <div class="pole">
+                    <label for="new-ex-weight">Výchozí váha (kg)</label>
+                    <input id="new-ex-weight" name="target_weight_kg" type="number" step="0.5" min="0" value="0" required>
+                </div>
             </div>
 
-            <div class="pole">
-                <label for="new_ex_sets">Počet sérií</label>
-                <input id="new_ex_sets" name="target_sets" type="number" min="1" max="20" value="3" required>
-            </div>
-
-            <div class="pole">
-                <label for="new_ex_reps">Cílová opakování</label>
-                <input id="new_ex_reps" name="target_reps" type="text" value="10-12" required>
-            </div>
-
-            <div class="pole">
-                <label for="new_ex_weight">Výchozí váha (kg)</label>
-                <input id="new_ex_weight" name="target_weight_kg" type="number" step="0.5" min="0" value="40" required>
-            </div>
-
-            <button type="submit" class="tlacitko">+ Vytvořit cvik a přidat</button>
+            <button type="submit" class="tlacitko">+ Vytvořit a přidat do plánu</button>
         </form>
     </section>
-</div>
-
-<div class="hero-akce odsazeny-blok">
-    <form method="post" action="/workouts/start/{{ sablona.id }}">
-        <button type="submit" class="tlacitko">&#9654; Spustit tento trénink</button>
-    </form>
 </div>
 {% endblock %}
