@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block titulek %}Přátelé a žebříček – Repify{% endblock %}
+
+{% block obsah %}
+<h1>Přátelé a žebříček streaku</h1>
+
+{% if zprava %}
+    <p class="uspech">{{ zprava }}</p>
+{% endif %}
+
+{% if chyba %}
+    <p class="chyba">{{ chyba }}</p>
+{% endif %}
+
+<div class="dva-sloupce">
+    <section class="karta">
+        <h2>Tvůj kód přítele</h2>
+        <p>Sdílej tento kód se spolužáky nebo kamarády z posilovny:</p>
+        <p class="velke-cislo">{{ user.friend_code }}</p>
+    </section>
+
+    <section class="karta">
+        <h2>Přidat přítele podle kódu</h2>
+        <form method="post" action="/friends/add" class="formular">
+            <div class="pole">
+                <label for="friend_code">Kód přítele</label>
+                <input id="friend_code" name="friend_code" type="text" placeholder="Např. REP-1A2B3C" required>
+            </div>
+            <button type="submit" class="tlacitko">Odeslat žádost</button>
+        </form>
+    </section>
+</div>
+
+{% if zadosti %}
+    <h2>Příchozí žádosti o přátelství</h2>
+    <div class="tabulka-obal">
+        <table>
+            <thead>
+                <tr>
+                    <th>Uživatel</th>
+                    <th>Streak</th>
+                    <th>Akce</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for z in zadosti %}
+                    <tr>
+                        <td><strong>{{ z.username }}</strong></td>
+                        <td>{{ z.current_streak }}</td>
+                        <td class="akce-bunka">
+                            <form method="post" action="/friends/{{ z.id }}/accept" class="inline-form">
+                                <button type="submit" class="tlacitko tlacitko-maly">Přijmout</button>
+                            </form>
+                            <form method="post" action="/friends/{{ z.id }}/decline" class="inline-form">
+                                <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">Odmítnout</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+
+<h2>Žebříček podle aktuálního streaku</h2>
+<div class="tabulka-obal">
+    <table>
+        <thead>
+            <tr>
+                <th>Pořadí</th>
+                <th>Sportovec</th>
+                <th>Aktuální streak (dny)</th>
+                <th>Poslední trénink</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for radek in zebricek %}
+                <tr class="{% if radek.je_ja %}splneny-radek{% endif %}">
+                    <td><strong>#{{ loop.index }}</strong></td>
+                    <td>
+                        <strong>{{ radek.username }}</strong>
+                        {% if radek.je_ja %}<em>(ty)</em>{% endif %}
+                    </td>
+                    <td><strong>{{ radek.current_streak }}</strong></td>
+                    <td>{{ radek.last_streak_date or "Zatím žádný" }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

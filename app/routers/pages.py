@@ -9,6 +9,8 @@ from app.repositories import exercises as exercises_repo
 from app.repositories import templates as tpl_repo
 from app.repositories import users as users_repo
 from app.repositories import workouts as workouts_repo
+from app.repositories import friends as friends_repo
+
 
 
 router = APIRouter(tags=["Hlavní stránky"])
@@ -371,3 +373,61 @@ def historie_stranka(request: Request, db: Db, user: MaybeUser):
         },
     )
 
+@router.get("/friends", response_class=HTMLResponse)
+def pratele_stranka(
+    request: Request,
+    db: Db,
+    user: MaybeUser,
+    zprava: Optional[str] = None,
+    chyba: Optional[str] = None,
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    zadosti = friends_repo.prichozi_zadosti(db, user["id"])
+    zebricek = friends_repo.zebricek_pratel(db, user["id"])
+
+    return templates.TemplateResponse(
+        request,
+        "friends.html",
+        {
+            "user": user,
+            "zadosti": zadosti,
+            "zebricek": zebricek,
+            "zprava": zprava,
+            "chyba": chyba,
+        },
+    )
+
+
+@router.post("/friends/add")
+def pridat_pritele_akce(
+    db: Db,
+    user: MaybeUser,
+    friend_code: str = Form(),
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    ok, info = friends_repo.posli_zadost(db, user["id"], friend_code)
+    if ok:
+        return RedirectResponse(f"/friends?zprava={info}", status_code=303)
+    return RedirectResponse(f"/friends?chyba={info}", status_code=303)
+
+
+@router.post("/friends/{friendship_id}/accept")
+def prijmout_zadost_akce(friendship_id: int, db: Db, user: MaybeUser):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    friends_repo.prijmi_zadost(db, friendship_id, user["id"])
+    return RedirectResponse("/friends?zprava=Zadost+o+pratelstvi+potvrzena.", status_code=303)
+
+
+@router.post("/friends/{friendship_id}/decline")
+def odmitnout_zadost_akce(friendship_id: int, db: Db, user: MaybeUser):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    friends_repo.odmitni_nebo_zrus(db, friendship_id, user["id"])
+    return RedirectResponse("/friends?zprava=Zadost+byla+odmitnuta.", status_code=303)
