@@ -3,36 +3,53 @@
 {% block titulek %}Aktivní trénink – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Aktivní trénink: {{ trenink.template_name or "Vlastní trénink" }}</h1>
+<h1>{{ trenink.template_name or "Vlastní trénink" }}</h1>
 
-<section class="pomucky-mrizka">
-    <article class="karta">
-        <h2>Odpočet pauzy (Rest Timer)</h2>
-        <p class="velke-cislo" id="casovac-displej">01:30</p>
-        <div class="hero-akce">
-            <button type="button" class="tlacitko" id="btn-start-timer">Spustit 90 s</button>
-            <button type="button" class="tlacitko tlacitko-sekundarni" id="btn-reset-timer">Vynulovat</button>
-        </div>
-    </article>
+<div class="krokovani-lista">
+    <span>Cvik <strong>{{ step + 1 }}</strong> z <strong>{{ pocet_cviku }}</strong></span>
+    <div class="preskok-cviku">
+        <label for="vyber-cviku" class="inline-label">Přeskočit na cvik:</label>
+        <select id="vyber-cviku" data-log-id="{{ trenink.id }}">
+            {% for b in bloky_cviku %}
+                {% set hotovo_serii = b.serie | selectattr("is_completed") | list | length %}
+                <option value="{{ loop.index0 }}" {% if loop.index0 == step %}selected{% endif %}>
+                    {{ loop.index }}. {{ b.exercise_name }} ({{ hotovo_serii }}/{{ b.serie | length }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    {% if trenink.template_id %}
+        <a href="/templates/{{ trenink.template_id }}/edit" class="tlacitko tlacitko-sekundarni tlacitko-maly">&#9881; Upravit šablonu</a>
+    {% endif %}
+</div>
 
-    <article class="karta">
-        <h2>Kalkulačka kotoučů (20 kg osa)</h2>
-        <div class="pole">
-            <label for="cilova-vaha">Celková váha činky (kg)</label>
-            <input id="cilova-vaha" type="number" step="2.5" min="20" max="400" value="80">
-        </div>
-        <p id="vypocet-kotoucu">Na každou stranu osy (celkem 30 kg na stranu): <strong>1× 20 kg, 1× 10 kg</strong></p>
-    </article>
+<section id="panel-odpoctu" class="karta casovac-karta {% if not spustit_odpocet %}skryto{% endif %}" data-default-seconds="{{ trenink.rest_seconds or 90 }}" data-autostart="{{ '1' if spustit_odpocet else '0' }}">
+    <h2>Odpočet pauzy</h2>
+    <p class="velke-cislo" id="casovac-displej">01:30</p>
+    <div class="casovac-nastaveni">
+        <label for="casovac-minuty">Min:</label>
+        <input id="casovac-minuty" type="number" min="0" max="20" value="1" class="mini-cislo">
+        <label for="casovac-sekundy">Sek:</label>
+        <input id="casovac-sekundy" type="number" min="0" max="59" value="30" class="mini-cislo">
+        <button type="button" class="tlacitko tlacitko-sekundarni tlacitko-maly" id="btn-nastavit-cas">Nastavit</button>
+    </div>
+    <div class="hero-akce">
+        <button type="button" class="tlacitko tlacitko-maly" id="btn-toggle-timer">Pozastavit</button>
+        <button type="button" class="tlacitko tlacitko-sekundarni tlacitko-maly" id="btn-minus-15">-15 s</button>
+        <button type="button" class="tlacitko tlacitko-sekundarni tlacitko-maly" id="btn-plus-15">+15 s</button>
+        <button type="button" class="tlacitko tlacitko-sekundarni tlacitko-maly" id="btn-skip-timer">Přeskočit pauzu</button>
+    </div>
 </section>
 
-{% for blok in bloky_cviku %}
+{% if aktualni_blok %}
     <section class="trenink-blok">
-        <h2>{{ loop.index }}. {{ blok.exercise_name }} <span class="partie">({{ blok.muscle_group }})</span></h2>
-        {% if blok.posledni_vykon %}
-            <p class="napoveda">Minule: <strong>{{ blok.posledni_vykon.weight_kg }} kg &times; {{ blok.posledni_vykon.reps }} op.</strong></p>
-        {% else %}
-            <p class="napoveda">Zatím bez záznamu z minulého tréninku.</p>
-        {% endif %}
+        <h2>{{ step + 1 }}. {{ aktualni_blok.exercise_name }} <span class="partie">({{ aktualni_blok.muscle_group }})</span></h2>
+        <p class="napoveda">
+            Cíl šablony: <strong>{{ aktualni_blok.target_reps }}</strong>
+            {% if aktualni_blok.posledni_vykon %}
+                &middot; Minule: <strong>{{ aktualni_blok.posledni_vykon.weight_kg }} kg &times; {{ aktualni_blok.posledni_vykon.reps }} op.</strong>
+            {% endif %}
+        </p>
 
         <div class="tabulka-obal">
             <table>
@@ -41,14 +58,15 @@
                         <th>Série</th>
                         <th>Váha (kg)</th>
                         <th>Opakování</th>
-                        <th>Splněno</th>
+                        <th>Stav</th>
                         <th>Akce</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for s in blok.serie %}
-                        <tr>
+                    {% for s in aktualni_blok.serie %}
+                        <tr class="{% if s.is_completed %}splneny-radek{% endif %}">
                             <form method="post" action="/workouts/active/{{ trenink.id }}/set/{{ s.id }}">
+                                <input type="hidden" name="step" value="{{ step }}">
                                 <td><strong>#{{ s.set_number }}</strong></td>
                                 <td>
                                     <input type="number" step="0.5" min="0" name="weight_kg" value="{{ s.weight_kg }}" class="maly-vstup">
@@ -57,10 +75,15 @@
                                     <input type="number" min="0" name="reps" value="{{ s.reps }}" class="maly-vstup">
                                 </td>
                                 <td>
-                                    <input type="checkbox" name="is_completed" value="1" {% if s.is_completed %}checked{% endif %} class="velky-checkbox">
+                                    {% if s.is_completed %}
+                                        <span class="odznak odznak-ok">Dokončeno</span>
+                                    {% else %}
+                                        <span class="odznak odznak-ceka">Čeká</span>
+                                    {% endif %}
                                 </td>
-                                <td>
-                                    <button type="submit" class="tlacitko tlacitko-maly">Uložit</button>
+                                <td class="akce-bunka">
+                                    <button type="submit" name="is_completed" value="1" class="tlacitko tlacitko-maly">&#10003; Dokončeno</button>
+                                    <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">Uložit úpravu</button>
                                 </td>
                             </form>
                         </tr>
@@ -69,21 +92,43 @@
             </table>
         </div>
 
-        <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ blok.exercise_id }}" class="odsazeny-formular">
-            <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">+ Přidat sérii</button>
+        <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ aktualni_blok.exercise_id }}" class="odsazeny-formular">
+            <input type="hidden" name="step" value="{{ step }}">
+            <button type="submit" class="tlacitko tlacitko-sekundarni tlacitko-maly">+ Přidat sérii k tomuto cviku</button>
         </form>
     </section>
-{% endfor %}
+{% endif %}
+
+<div class="navigace-cviku">
+    {% if step > 0 %}
+        <a href="/workouts/active/{{ trenink.id }}?step={{ step - 1 }}" class="tlacitko tlacitko-sekundarni">&larr; Předchozí cvik</a>
+    {% else %}
+        <span></span>
+    {% endif %}
+
+    {% if step + 1 < pocet_cviku %}
+        <a href="/workouts/active/{{ trenink.id }}?step={{ step + 1 }}" class="tlacitko">Další cvik &rarr;</a>
+    {% endif %}
+</div>
 
 <section class="karta dokonceni-blok">
-    <h2>Dokončení tréninku</h2>
+    <h2>Ukončení tréninku</h2>
     <form method="post" action="/workouts/active/{{ trenink.id }}/finish" class="formular">
         <div class="pole">
             <label for="note">Poznámka k tréninku (nepovinné)</label>
-            <input id="note" name="note" type="text" placeholder="Např. dobrý pocit, lehčí přechod na novou váhu...">
+            <input id="note" name="note" type="text" placeholder="Např. dobrý pocit, příště zvednu o 2,5 kg...">
         </div>
-        <button type="submit" class="tlacitko">✓ Dokončit trénink a spočítat tonáž</button>
+        <button type="submit" class="tlacitko">&#10003; Dokončit trénink a zobrazit souhrn</button>
     </form>
+</section>
+
+<section class="karta odsazeny-blok">
+    <h2>Pomůcka: Kalkulačka kotoučů (20 kg osa)</h2>
+    <div class="pole">
+        <label for="cilova-vaha">Celková váha činky (kg)</label>
+        <input id="cilova-vaha" type="number" step="2.5" min="20" max="400" value="80">
+    </div>
+    <p id="vypocet-kotoucu">Na každou stranu (30.00 kg): <strong>1&times; 20 kg, 1&times; 10 kg</strong></p>
 </section>
 
 <script src="{{ url_for('static', path='app.js') }}"></script>

@@ -16,11 +16,18 @@ def spust_trenink(template_id: int, db: Db, user: MaybeUser):
         return RedirectResponse("/auth/login", status_code=303)
 
     log_id = workouts_repo.zaloz_trenink_ze_sablony(db, user["id"], template_id)
-    return RedirectResponse(f"/workouts/active/{log_id}", status_code=303)
+    return RedirectResponse(f"/workouts/active/{log_id}?step=0", status_code=303)
 
 
 @router.get("/active/{log_id}", response_class=HTMLResponse)
-def aktivni_trenink(request: Request, log_id: int, db: Db, user: MaybeUser):
+def aktivni_trenink(
+    request: Request,
+    log_id: int,
+    db: Db,
+    user: MaybeUser,
+    step: int = 0,
+    rest: int = 0,
+):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
@@ -32,6 +39,15 @@ def aktivni_trenink(request: Request, log_id: int, db: Db, user: MaybeUser):
         return RedirectResponse(f"/workouts/summary/{log_id}", status_code=303)
 
     bloky_cviku = workouts_repo.serie_v_treninku(db, log_id, user["id"])
+    pocet_cviku = len(bloky_cviku)
+
+    if pocet_cviku == 0:
+        aktualni_step = 0
+        aktualni_blok = None
+    else:
+        aktualni_step = max(0, min(step, pocet_cviku - 1))
+        aktualni_blok = bloky_cviku[aktualni_step]
+
     return templates.TemplateResponse(
         request,
         "workout_active.html",
@@ -39,6 +55,10 @@ def aktivni_trenink(request: Request, log_id: int, db: Db, user: MaybeUser):
             "user": user,
             "trenink": trenink,
             "bloky_cviku": bloky_cviku,
+            "aktualni_blok": aktualni_blok,
+            "step": aktualni_step,
+            "pocet_cviku": pocet_cviku,
+            "spustit_odpocet": bool(rest),
         },
     )
 
@@ -52,22 +72,32 @@ def uloz_stav_serie(
     weight_kg: float = Form(0),
     reps: int = Form(0),
     is_completed: Optional[str] = Form(default=None),
+    step: int = Form(default=0),
+    start_rest: Optional[str] = Form(default=None),
 ):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
     splneno = 1 if is_completed is not None else 0
     workouts_repo.uloz_serii(db, set_id, user["id"], weight_kg, reps, splneno)
-    return RedirectResponse(f"/workouts/active/{log_id}", status_code=303)
+
+    rest_param = "&rest=1" if (splneno == 1 and start_rest is not None) else ""
+    return RedirectResponse(f"/workouts/active/{log_id}?step={step}{rest_param}", status_code=303)
 
 
 @router.post("/active/{log_id}/add-set/{exercise_id}")
-def pridej_serii(log_id: int, exercise_id: int, db: Db, user: MaybeUser):
+def pridej_serii(
+    log_id: int,
+    exercise_id: int,
+    db: Db,
+    user: MaybeUser,
+    step: int = Form(default=0),
+):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
     workouts_repo.pridej_serii_ke_cviku(db, log_id, exercise_id, user["id"])
-    return RedirectResponse(f"/workouts/active/{log_id}", status_code=303)
+    return RedirectResponse(f"/workouts/active/{log_id}?step={step}", status_code=303)
 
 
 @router.post("/active/{log_id}/finish")

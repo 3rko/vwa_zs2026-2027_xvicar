@@ -418,3 +418,78 @@ tbody tr:nth-child(even) {
 .odsazeny-blok {
     margin-top: 24px;
 }
+
+/* Rozšíření pro krokování po cvicích, odznaky a odpočet pauzy */
+.skryto {
+    display: none;
+}
+
+.krokovani-lista {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+}
+
+.preskok-cviku {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.inline-label {
+    display: inline;
+    margin: 0;
+}
+
+.casovac-karta {
+    border-left: 5px solid var(--akcent);
+    margin-bottom: 24px;
+}
+
+.casovac-nastaveni {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.mini-cislo {
+    width: 68px;
+    padding: 6px 8px;
+}
+
+.navigace-cviku {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 20px 0;
+}
+
+.splneny-radek {
+    background: #F0FDF4;
+}
+
+.odznak {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+
+.odznak-ok {
+    background: #16A34A;
+    color: white;
+}
+
+.odznak-ceka {
+    background: #E2E8F0;
+    color: var(--text);
+}

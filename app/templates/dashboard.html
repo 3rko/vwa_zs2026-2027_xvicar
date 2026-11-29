@@ -8,7 +8,7 @@
 <section class="funkce-mrizka">
     <article class="karta">
         <h2>Aktuální Streak</h2>
-        <p class="velke-cislo">{{ user.current_streak }} týdnů</p>
+        <p class="velke-cislo">{{ user.current_streak }} {% if user.current_streak == 1 %}den{% elif user.current_streak in [2, 3, 4] %}dny{% else %}dní{% endif %}</p>
         <p>Plánované dny: <strong>{{ user.workout_days }}</strong></p>
     </article>
 
