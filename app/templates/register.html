@@ -3,30 +3,59 @@
 {% block titulek %}Registrace – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Vytvoření nového účtu</h1>
+<div class="auth-scena">
+    <section class="karta auth-karta">
+        <span class="dash-kicker">Nový účet</span>
+        <h1 class="auth-titulek">Vytvoření nového účtu</h1>
+        <p class="napoveda">Založ si profil sportovce a začni sledovat své tréninky, tonáž i denní sérii.</p>
 
-{% if chyba %}
-    <p class="chyba">{{ chyba }}</p>
-{% endif %}
+        {% if chyba %}
+            <p class="chyba">{{ chyba }}</p>
+        {% endif %}
 
-<form method="post" action="/auth/register" class="formular">
-    <div class="pole">
-        <label for="username">Uživatelské jméno (min. 3 znaky)</label>
-        <input id="username" name="username" type="text" minlength="3" maxlength="50" value="{{ username or '' }}" required>
-    </div>
+        <form method="post" action="/auth/register" class="formular auth-form">
+            <div class="pole">
+                <label for="username">Uživatelské jméno (min. 3 znaky)</label>
+                <input id="username" name="username" type="text" placeholder="Např. Sportovec99" minlength="3" required autofocus>
+            </div>
 
-    <div class="pole">
-        <label for="email">E-mailová adresa</label>
-        <input id="email" name="email" type="email" value="{{ email or '' }}" required>
-    </div>
+            <div class="pole">
+                <label for="email">E-mailová adresa</label>
+                <input id="email" name="email" type="email" placeholder="napriklad@email.cz" required>
+            </div>
 
-    <div class="pole">
-        <label for="password">Heslo (min. 8 znaků)</label>
-        <input id="password" name="password" type="password" minlength="8" required>
-    </div>
+            <div class="pole">
+                <label for="password">Heslo (min. 8 znaků)</label>
+                <input id="password" name="password" type="password" placeholder="Alespoň 8 znaků" minlength="8" required>
+            </div>
 
-    <button type="submit" class="tlacitko">Zaregistrovat se</button>
-</form>
+            <button type="submit" class="tlacitko auth-submit-btn">Zaregistrovat se</button>
+        </form>
 
-<p>Už máte účet? <a href="/auth/login">Přihlaste se</a>.</p>
+        <p class="auth-prepinac">
+            Už máte účet? <a href="/auth/login" class="dash-upravit-odkaz">Přihlaste se</a>.
+        </p>
+    </section>
+
+    <aside class="karta auth-info-karta">
+        <span class="dash-kicker">Co tě čeká po registraci</span>
+        <h2 class="priatele-nadpis-karty">Připraveno od první série</h2>
+        <p class="napoveda">Po založení účtu získáš okamžitý přístup ke všem funkcím aplikace:</p>
+
+        <ul class="auth-vyhody-seznam">
+            <li class="auth-vyhoda-polozka">
+                <strong>Hotové tréninkové šablony</strong>
+                <span>Můžeš rovnou začít s Full Body, Push / Pull / Legs nebo si vytvořit vlastní plán.</span>
+            </li>
+            <li class="auth-vyhoda-polozka">
+                <strong>Výpočet denního příjmu (TDEE)</strong>
+                <span>V profilu si nastavíš výšku, váhu a cíl a aplikace spočítá kalorie i makra.</span>
+            </li>
+            <li class="auth-vyhoda-polozka">
+                <strong>Vlastní zvací kód přítele</strong>
+                <span>Sdílej svůj kód s přáteli a poměřte své denní série v žebříčku.</span>
+            </li>
+        </ul>
+    </aside>
+</div>
 {% endblock %}

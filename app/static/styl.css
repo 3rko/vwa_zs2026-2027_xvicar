@@ -2312,3 +2312,331 @@ select:focus,
     background: #DCFCE7;
     color: #14532D;
 }
+
+/* =========================================================
+   ÚVODNÍ STRÁNKA (DOMŮ) – HERO SEKCE, MOCKUP A KROKY
+   ========================================================= */
+.home-hero {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 28px;
+    align-items: center;
+    padding: 26px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 55%, #F8FAFC 100%);
+    border: 1px solid #BAE6FD;
+}
+
+.home-badge {
+    display: inline-block;
+    background: #DBEAFE;
+    color: var(--tmava);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 999px;
+}
+
+.home-titulek {
+    margin: 12px 0;
+    font-size: 2.15rem;
+    line-height: 1.18;
+    color: var(--tmava);
+}
+
+.home-perex {
+    margin: 0;
+    font-size: 1.03rem;
+    color: var(--tlumeny);
+    max-width: 36rem;
+}
+
+.home-cta-rada {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.home-btn-hlavni {
+    padding: 12px 18px;
+    font-size: 0.98rem;
+}
+
+.home-mini-staty {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #E2E8F0;
+}
+
+.home-mini-staty strong {
+    display: block;
+    font-size: 1.05rem;
+    color: var(--tmava);
+}
+
+.home-mini-staty span {
+    font-size: 0.82rem;
+    color: var(--tlumeny);
+}
+
+/* Pravý vizuální mockup aktivního tréninku */
+.home-hero-pravy {
+    display: flex;
+    justify-content: center;
+}
+
+.home-mockup-karta {
+    width: min(100%, 21.5rem);
+    background: #FFFFFF;
+    border: 1.5px solid #9FB3C8;
+    border-radius: 26px;
+    padding: 16px;
+    box-shadow: 0 20px 44px rgba(11, 37, 69, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.home-mockup-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.home-mockup-pilulka {
+    background: var(--tmava);
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+}
+
+.home-mockup-cas {
+    background: #E0F2FE;
+    color: var(--tmava);
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.home-mockup-cvik h3 {
+    margin: 2px 0 4px;
+    font-size: 1.25rem;
+    color: var(--tmava);
+}
+
+.home-mockup-cvik p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--tlumeny);
+}
+
+.home-mockup-hodnoty {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.home-mockup-box {
+    background: #E6F4FF;
+    border-radius: 14px;
+    padding: 10px;
+    text-align: center;
+}
+
+.home-mockup-box span {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--tlumeny);
+}
+
+.home-mockup-box strong {
+    font-size: 1.15rem;
+    color: var(--tmava);
+}
+
+.home-mockup-kotouce {
+    background: #DCFCE7;
+    border: 1px solid #86EFAC;
+    color: #14532D;
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.home-mockup-tlacitko {
+    background: var(--akcent);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-align: center;
+    padding: 10px;
+    border-radius: 999px;
+}
+
+.home-karta-nadpis {
+    margin: 2px 0 4px;
+    font-size: 1.12rem;
+    color: var(--tmava);
+}
+
+/* Spodní pruh ve 3 krocích */
+.home-kroky-box {
+    margin-top: 26px;
+    background: var(--tmava);
+    color: #FFFFFF;
+    border-radius: 18px;
+    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.home-krok {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.home-krok-cislo {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--akcent);
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 0.92rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.home-krok strong {
+    display: block;
+    font-size: 0.98rem;
+    margin-bottom: 3px;
+}
+
+.home-krok p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #CBD5E1;
+}
+
+@media (max-width: 56rem) {
+    .home-hero,
+    .home-kroky-box {
+        grid-template-columns: 1fr;
+    }
+
+    .home-titulek {
+        font-size: 1.7rem;
+    }
+}
+
+/* =========================================================
+   PŘIHLÁŠENÍ A REGISTRACE – MODERNÍ KARTY A PŘEHLED VÝHOD
+   ========================================================= */
+.auth-scena {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 20px;
+    align-items: start;
+    max-width: 56rem;
+    margin: 8px auto;
+}
+
+.auth-karta {
+    border-top: 4px solid var(--akcent);
+    border-radius: 16px;
+    padding: 24px;
+}
+
+.auth-titulek {
+    margin: 4px 0 6px;
+    font-size: 1.65rem;
+    color: var(--tmava);
+}
+
+.auth-form {
+    max-width: none;
+    margin-top: 14px;
+}
+
+.auth-form input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.96rem;
+    background: #FFFFFF;
+    color: var(--text);
+}
+
+.auth-submit-btn {
+    width: 100%;
+    margin-top: 4px;
+    padding: 11px 16px;
+}
+
+.auth-prepinac {
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid #E2E8F0;
+    font-size: 0.9rem;
+    color: var(--tlumeny);
+}
+
+.auth-info-karta {
+    border-top: 4px solid var(--tmava);
+    border-radius: 16px;
+    padding: 24px;
+    background: linear-gradient(160deg, #F0F9FF 0%, #FFFFFF 100%);
+}
+
+.auth-vyhody-seznam {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.auth-vyhoda-polozka {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EC;
+    border-radius: 12px;
+    padding: 11px 13px;
+}
+
+.auth-vyhoda-polozka strong {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--tmava);
+    margin-bottom: 2px;
+}
+
+.auth-vyhoda-polozka span {
+    display: block;
+    font-size: 0.83rem;
+    color: var(--tlumeny);
+}
+
+@media (max-width: 56rem) {
+    .auth-scena {
+        grid-template-columns: 1fr;
+    }
+}

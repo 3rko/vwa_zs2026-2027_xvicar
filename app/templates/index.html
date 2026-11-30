@@ -1,33 +1,149 @@
 {% extends "base.html" %}
 
-{% block titulek %}Repify – Silový trénink bez zbytečností{% endblock %}
+{% block titulek %}Repify – Moderní tréninkový deník{% endblock %}
 
 {% block obsah %}
-<section class="hero">
-    <h1>Plánuj, odklikávej a sleduj svůj progres</h1>
-    <p>Webový tréninkový deník optimalizovaný pro použití přímo v posilovně. Žádné limity šablon, automatický výpočet maker a chytrý streak systém.</p>
-    {% if user %}
-        <a href="/dashboard" class="tlacitko">Přejít na Dashboard &rarr;</a>
-    {% else %}
-        <div class="hero-akce">
-            <a href="/auth/register" class="tlacitko">Vytvořit účet zdarma</a>
-            <a href="/auth/login" class="tlacitko tlacitko-sekundarni">Přihlásit se</a>
+<!-- HERO SEKCE: LEVÁ TEXTOVÁ ČÁST + PRAVÝ NÁHLED MOBILNÍ KARTY -->
+<section class="home-hero">
+    <div class="home-hero-levy">
+        <span class="home-badge">Webový tréninkový deník do posilovny</span>
+        <h1 class="home-titulek">Plánuj, odklikávej a sleduj svůj progres bez zbytečností.</h1>
+        <p class="home-perex">
+            Repify ti na mobilu i počítači hlídá série, váhy z minulého tréninku, rozpočet kotoučů na osu,
+            pauzy mezi sériemi i denní kalorické cíle.
+        </p>
+
+        <div class="home-cta-rada">
+            {% if user %}
+                <a class="tlacitko home-btn-hlavni" href="/dashboard">Přejít na Dashboard &rarr;</a>
+                <a class="tlacitko tlacitko-sekundarni home-btn-hlavni" href="/templates">Vybrat trénink</a>
+            {% else %}
+                <a class="tlacitko home-btn-hlavni" href="/auth/register">Vytvořit účet zdarma &rarr;</a>
+                <a class="tlacitko tlacitko-sekundarni home-btn-hlavni" href="/auth/login">Přihlásit se</a>
+            {% endif %}
         </div>
-    {% endif %}
+
+        <div class="home-mini-staty">
+            <div>
+                <strong>0,5 kg</strong>
+                <span>přesné krokování vah</span>
+            </div>
+            <div>
+                <strong>20 kg osa</strong>
+                <span>automatické kotouče</span>
+            </div>
+            <div>
+                <strong>TDEE &amp; B/S/T</strong>
+                <span>výpočet maker na míru</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRAVÝ VIZUÁLNÍ NÁHLED AKTIVNÍHO TRÉNINKU -->
+    <div class="home-hero-pravy" aria-hidden="true">
+        <div class="home-mockup-karta">
+            <div class="home-mockup-top">
+                <span class="home-mockup-pilulka">Full Body 3x &middot; Cvik 1/4</span>
+                <span class="home-mockup-cas">01:30</span>
+            </div>
+
+            <div class="home-mockup-cvik">
+                <span class="dash-kicker">Chest &middot; Série 2/3</span>
+                <h3>Barbell Bench Press</h3>
+                <p>Minule: <strong>60.0 kg &times; 10</strong></p>
+            </div>
+
+            <div class="home-mockup-hodnoty">
+                <div class="home-mockup-box">
+                    <span>Váha</span>
+                    <strong>62.5 kg</strong>
+                </div>
+                <div class="home-mockup-box">
+                    <span>Opakování</span>
+                    <strong>10</strong>
+                </div>
+            </div>
+
+            <div class="home-mockup-kotouce">
+                Kotouče na stranu: 1&times; 20 kg, 1&times; 1.25 kg
+            </div>
+
+            <div class="home-mockup-tlacitko">
+                Další série &rarr;
+            </div>
+        </div>
+    </div>
 </section>
 
-<section class="funkce-mrizka">
-    <article class="karta">
-        <h2>Inteligentní nápověda</h2>
-        <p>U každého cviku vidíš přesnou váhu a počet opakování z tvého minulého tréninku.</p>
-    </article>
-    <article class="karta">
-        <h2>Kalkulačka kotoučů</h2>
-        <p>Okamžitý rozpočet konkrétních kotoučů na 20kg osu bez zdlouhavého přemýšlení mezi sériemi.</p>
-    </article>
-    <article class="karta">
-        <h2>Chytrý Streak &amp; Přátelé</h2>
-        <p>Nastav si své tréninkové dny (např. Po, St, Pá). Dny volna ti sérii nekazí a můžeš soutěžit s přáteli.</p>
-    </article>
+<!-- 3 KARTY HLAVNÍCH FUNKCÍ -->
+<section class="dash-sekce">
+    <div class="dash-sekce-hlavicka">
+        <div>
+            <span class="dash-kicker">Proč Repify</span>
+            <h2>Navrženo pro rychlé ovládání přímo mezi sériemi</h2>
+        </div>
+    </div>
+
+    <div class="dash-kpi-mrizka">
+        <article class="dash-kpi-karta dash-kpi-plan">
+            <div class="dash-kpi-hlavicka">
+                <span class="dash-pilulka-stav trenink">Progrese</span>
+                <span class="dash-sablona-meta">Auto-návrh</span>
+            </div>
+            <h3 class="home-karta-nadpis">Inteligentní nápověda</h3>
+            <p class="dash-plan-text">
+                U každého cviku vidíš přesnou váhu a počet opakování z minulého tréninku. Když splníš cíl, systém ti sám navrhne navýšení zátěže.
+            </p>
+        </article>
+
+        <article class="dash-kpi-karta dash-kpi-makra">
+            <div class="dash-kpi-hlavicka">
+                <span class="dash-pilulka-stav aktivni">Vybavení</span>
+                <span class="dash-sablona-meta">Osa / Činky</span>
+            </div>
+            <h3 class="home-karta-nadpis">Kalkulačka kotoučů</h3>
+            <p class="dash-plan-text">
+                U cviků s velkou činkou okamžitě vidíš přesný rozpočet kotoučů na jednu stranu 20kg osy. U jednoruček nebo kladky tě podpoří rychlá motivace.
+            </p>
+        </article>
+
+        <article class="dash-kpi-karta dash-kpi-streak">
+            <div class="dash-kpi-hlavicka">
+                <span class="dash-pilulka-stav volno">Komunita</span>
+                <span class="dash-sablona-meta">Žebříček</span>
+            </div>
+            <h3 class="home-karta-nadpis">Chytrý Streak &amp; Přátelé</h3>
+            <p class="dash-plan-text">
+                Nastav si své tréninkové dny v týdnu (např. Po, St, Pá). Dny regenerace ti sérii nekazí a svůj pokrok můžeš porovnávat v žebříčku přátel.
+            </p>
+        </article>
+    </div>
+</section>
+
+<!-- JAK TO FUNGUJE VE 3 KROCÍCH -->
+<section class="home-kroky-box">
+    <div class="home-krok">
+        <span class="home-krok-cislo">1</span>
+        <div>
+            <strong>Vyber nebo uprav plán</strong>
+            <p>Zvol hotovou šablonu z knihovny nebo si poskládej vlastní trénink na míru.</p>
+        </div>
+    </div>
+
+    <div class="home-krok">
+        <span class="home-krok-cislo">2</span>
+        <div>
+            <strong>Odklikávej série v mobilu</strong>
+            <p>Upravuj váhu po 0,5 kg, hlídej si odpočet pauzy a sleduj zbývající sety.</p>
+        </div>
+    </div>
+
+    <div class="home-krok">
+        <span class="home-krok-cislo">3</span>
+        <div>
+            <strong>Sleduj tonáž a streak</strong>
+            <p>Po tréninku uvidíš celkovou zvednutou tonáž, historii výkonů i posun v žebříčku.</p>
+        </div>
+    </div>
 </section>
 {% endblock %}
