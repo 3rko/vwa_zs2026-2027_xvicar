@@ -258,3 +258,36 @@ def uloz_vsechny_polozky_sablony(
                 int(template_id),
             ),
         )
+
+def najdi_podle_share_tokenu(db: sqlite3.Connection, share_token: str) -> Optional[dict]:
+    """Najde šablonu podle sdílecího tokenu (pro veřejný náhled)."""
+    return db.execute(
+        """
+        SELECT wt.*, u.username AS author_name
+        FROM workout_templates wt
+        LEFT JOIN users u ON u.id = wt.user_id
+        WHERE wt.share_token = ?
+        """,
+        (share_token.strip(),),
+    ).fetchone()
+
+
+def doporucena_sablona_pro_frekvenci(db: sqlite3.Connection, pocet_dni: int) -> Optional[dict]:
+    """Doporučí systémovou šablonu podle týdenní tréninkové frekvence (FR5)."""
+    vsechny = systemove_sablony(db)
+    if not vsechny:
+        return None
+
+    if pocet_dni <= 3:
+        klicova_slova = ("full body", "základ", "začátečník")
+    elif pocet_dni == 4:
+        klicova_slova = ("upper", "horní")
+    else:
+        klicova_slova = ("push", "pull", "legs", "lower")
+
+    for s in vsechny:
+        text = f"{s.get('name') or ''} {s.get('focus') or ''}".lower()
+        if any(k in text for k in klicova_slova):
+            return s
+
+    return vsechny[0]

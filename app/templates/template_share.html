@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block titulek %}{{ sablona.name }} – Sdílený plán Repify{% endblock %}
+
+{% block obsah %}
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Sdílený tréninkový plán &middot; {{ sablona.focus or "Full Body" }}</span>
+        <h1 class="dash-titulek">{{ sablona.name }}</h1>
+    </div>
+    <div class="dash-souhrn-odznaky">
+        <span class="dash-odznak">Pauza: <strong>{{ sablona.rest_seconds }} s</strong></span>
+        {% if user %}
+            <form method="post" action="/templates/{{ sablona.id }}/copy" class="dash-inline-form">
+                <button type="submit" class="tlacitko tlacitko-maly">+ Zkopírovat k sobě</button>
+            </form>
+        {% else %}
+            <a href="/auth/login" class="tlacitko tlacitko-maly">Přihlásit se a zkopírovat</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="karta">
+    {% if sablona.description %}
+        <p class="napoveda">{{ sablona.description }}</p>
+    {% endif %}
+
+    {% if cviky %}
+        <ul class="sablona-cviky-seznam sablona-modal-seznam">
+            {% for c in cviky %}
+                <li class="sablona-cvik-radek">
+                    <span class="sablona-cvik-nazev">{{ loop.index }}. {{ c.name }} <span class="partie">({{ c.muscle_group }})</span></span>
+                    <span class="sablona-cvik-param">{{ c.target_sets }}&times; {{ c.target_reps }} &middot; {{ c.target_weight_kg }} kg</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="napoveda">Tato šablona zatím neobsahuje žádné cviky.</p>
+    {% endif %}
+</section>
+{% endblock %}

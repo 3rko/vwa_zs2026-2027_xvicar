@@ -79,6 +79,42 @@ def spocitej_makra(user: dict) -> Optional[dict]:
     }
 
 
+@router.get("/", response_class=HTMLResponse)
+def uvodni_stranka(request: Request, user: MaybeUser):
+    return templates.TemplateResponse(request, "index.html", {"user": user})
+
+
+@router.get("/exercises", response_class=HTMLResponse)
+def verejny_katalog_cviku(request: Request, db: Db, user: MaybeUser):
+    cviky = exercises_repo.vsechny_cviky(db)
+    return templates.TemplateResponse(
+        request,
+        "exercises_public.html",
+        {
+            "user": user,
+            "cviky": cviky,
+        },
+    )
+
+
+@router.get("/share/template/{share_token}", response_class=HTMLResponse)
+def verejny_nahled_sablony(request: Request, share_token: str, db: Db, user: MaybeUser):
+    sablona = tpl_repo.najdi_podle_share_tokenu(db, share_token)
+    if sablona is None:
+        return RedirectResponse("/templates" if user else "/", status_code=303)
+
+    cviky = tpl_repo.cviky_v_sablone(db, sablona["id"])
+    return templates.TemplateResponse(
+        request,
+        "template_share.html",
+        {
+            "user": user,
+            "sablona": sablona,
+            "cviky": cviky,
+        },
+    )
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request, db: Db, user: MaybeUser):
     if user is None:
@@ -123,12 +159,13 @@ def dashboard(request: Request, db: Db, user: MaybeUser):
 
 
 @router.get("/profile", response_class=HTMLResponse)
-def profil_stranka(request: Request, user: MaybeUser, ulozeno: int = 0):
+def profil_stranka(request: Request, db: Db, user: MaybeUser, ulozeno: int = 0):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    zvolene_dny = (user.get("workout_days") or "").split(",")
+    zvolene_dny = [d.strip() for d in (user.get("workout_days") or "").split(",") if d.strip()]
     makra = spocitej_makra(user)
+    doporucena = tpl_repo.doporucena_sablona_pro_frekvenci(db, len(zvolene_dny))
 
     return templates.TemplateResponse(
         request,
@@ -138,6 +175,7 @@ def profil_stranka(request: Request, user: MaybeUser, ulozeno: int = 0):
             "dny_v_tydnu": DNY_V_TYDNU,
             "zvolene_dny": zvolene_dny,
             "makra": makra,
+            "doporucena_sablona": doporucena,
             "ulozeno": bool(ulozeno),
         },
     )

@@ -80,7 +80,7 @@
         </form>
     </section>
 
-    <!-- PRAVÝ SLOUPEC: DOPORUČENÝ PŘÍJEM (TDEE) + PROPOJENÍ S PŘÁTELI -->
+    <!-- PRAVÝ SLOUPEC: DOPORUČENÝ PŘÍJEM (TDEE) + PROPOJENÍ S PŘÁTELI + DOPORUČENÁ ŠABLONA -->
     <div class="profil-pravy-sloupec">
         <section class="karta profil-karta-tdee">
             <div class="dash-kpi-hlavicka">
@@ -135,6 +135,17 @@
                 <a href="/friends" class="dash-upravit-odkaz">Otevřít žebříček přátel &rarr;</a>
             </div>
         </section>
+
+        {% if doporucena_sablona %}
+            <section class="karta profil-karta-akcent">
+                <span class="dash-kicker">Doporučení podle rozvrhu ({{ zvolene_dny | length }} dny/týden)</span>
+                <h2 class="priatele-nadpis-karty">{{ doporucena_sablona.name }}</h2>
+                <p class="napoveda">{{ doporucena_sablona.description or "Doporučený plán odpovídající tvé tréninkové frekvenci." }}</p>
+                <div class="profil-odkaz-pratele">
+                    <a href="/templates" class="dash-upravit-odkaz">Otevřít v knihovně šablon &rarr;</a>
+                </div>
+            </section>
+        {% endif %}
     </div>
 </div>
 

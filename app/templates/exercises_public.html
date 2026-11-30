@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block titulek %}Katalog cviků – Repify{% endblock %}
+
+{% block obsah %}
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Databáze cviků</span>
+        <h1 class="dash-titulek">Katalog cviků</h1>
+    </div>
+    <div class="dash-souhrn-odznaky">
+        <span class="dash-odznak">Celkem cviků: <strong>{{ cviky | length }}</strong></span>
+        {% if user %}
+            <a href="/templates" class="tlacitko tlacitko-maly">Sestavit trénink &rarr;</a>
+        {% else %}
+            <a href="/auth/register" class="tlacitko tlacitko-maly">Začít cvičit &rarr;</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="summary-cviky-mrizka">
+    {% for c in cviky %}
+        {% set eq = c.equipment_type or 'barbell' %}
+        <article class="karta summary-cvik-karta">
+            <div class="dash-sablona-top">
+                <span class="dash-zamereni-stit">{{ c.muscle_group }}</span>
+                <span class="admin-eq-pill eq-{{ eq }}">
+                    {% if eq == 'barbell' %}
+                        Osa
+                    {% elif eq == 'dumbbell' %}
+                        Činka / stroj
+                    {% else %}
+                        Vlastní váha
+                    {% endif %}
+                </span>
+            </div>
+            <h3 class="summary-cvik-nazev">{{ c.name }}</h3>
+            <p class="napoveda">{{ c.description or "Silový cvik zařazený do katalogu Repify." }}</p>
+        </article>
+    {% endfor %}
+</div>
+{% endblock %}
