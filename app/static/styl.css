@@ -2722,3 +2722,16 @@ select:focus,
         grid-template-columns: 1fr;
     }
 }
+
+/* =========================================================
+   PATIČKA APLIKACE – ČISTÝ ZÁVĚR STRÁNEK
+   ========================================================= */
+footer,
+.paticka {
+    margin-top: 32px;
+    padding: 16px 12px 24px;
+    border-top: 1px solid #E2E8F0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--tlumeny);
+}

@@ -135,7 +135,8 @@
                                             formaction="/templates/{{ sablona.id }}/exercises/{{ polozka.id }}/delete"
                                             formmethod="post"
                                             class="tlacitko tlacitko-maly edit-btn-odebrat"
-                                            title="Odebrat cvik ze šablony">Odebrat</button>
+                                            title="Odebrat cvik ze šablony"
+                                            onclick="return confirm('Opravdu chcete odebrat tento cvik ze šablony?');">Odebrat</button>
                                 </td>
                             </tr>
                         {% endfor %}
