@@ -3,7 +3,16 @@
 {% block titulek %}Administrace – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Administrátorský panel</h1>
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Správa systému</span>
+        <h1 class="dash-titulek">Administrátorský panel</h1>
+    </div>
+    <div class="dash-souhrn-odznaky">
+        <span class="dash-odznak">Uživatelé: <strong>{{ uzivatele | length }}</strong></span>
+        <span class="dash-odznak">Cviky v katalogu: <strong>{{ cviky | length }}</strong></span>
+    </div>
+</div>
 
 {% if zprava %}
     <p class="uspech">{{ zprava }}</p>
@@ -13,68 +22,88 @@
     <p class="chyba">{{ chyba }}</p>
 {% endif %}
 
-<h2>Správa uživatelů a rolí v čase</h2>
-<div class="tabulka-obal">
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Uživatel</th>
-                <th>E-mail</th>
-                <th>Aktuální role</th>
-                <th>Změna role (platí od teď)</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for u in uzivatele %}
-                <tr>
-                    <td>{{ u.id }}</td>
-                    <td><strong>{{ u.username }}</strong></td>
-                    <td>{{ u.email }}</td>
-                    <td>{{ ", ".join(u.roles) if u.roles else "žádná" }}</td>
-                    <td>
-                        <form method="post" action="/admin/users/{{ u.id }}/role" class="inline-form">
-                            <select name="role_code">
-                                <option value="athlete" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>athlete</option>
-                                <option value="admin" {% if "admin" in u.roles %}selected{% endif %}>admin</option>
-                            </select>
-                            <button type="submit" class="tlacitko tlacitko-maly">Uložit roli</button>
-                        </form>
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+<!-- SPRÁVA UŽIVATELŮ A ROLÍ V ČASE -->
+<section class="karta admin-sekce-karta">
+    <span class="dash-kicker">Přístupy a oprávnění</span>
+    <h2 class="priatele-nadpis-karty">Správa uživatelů a rolí v čase</h2>
+    <p class="napoveda">Změna role se uloží s časovým razítkem a platí od aktuálního okamžiku.</p>
 
+    <div class="tabulka-obal">
+        <table class="edit-cviky-tabulka">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Uživatel</th>
+                    <th>E-mail</th>
+                    <th>Aktuální role</th>
+                    <th>Změna role (platí od teď)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in uzivatele %}
+                    <tr>
+                        <td><strong>#{{ u.id }}</strong></td>
+                        <td><strong>{{ u.username }}</strong></td>
+                        <td>{{ u.email }}</td>
+                        <td>
+                            <div class="admin-role-pilulky">
+                                {% for r in u.roles %}
+                                    <span class="admin-role-pill {% if r == 'admin' %}je-admin{% endif %}">{{ r }}</span>
+                                {% else %}
+                                    <span class="dash-pilulka-stav volno">žádná</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td>
+                            <form method="post" action="/admin/users/{{ u.id }}/role" class="inline-form admin-role-form">
+                                <select name="role_code" class="admin-role-select">
+                                    <option value="athlete" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>athlete</option>
+                                    <option value="admin" {% if "admin" in u.roles %}selected{% endif %}>admin</option>
+                                </select>
+                                <button type="submit" class="tlacitko tlacitko-maly">Uložit roli</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- DVA SLOUPCE: PŘIDÁNÍ CVIKU + KATALOG CVIKŮ -->
 <div class="dva-sloupce odsazeny-blok">
-    <section class="karta">
-        <h2>Přidat cvik do globálního katalogu</h2>
-        <form method="post" action="/admin/exercises" class="formular">
+    <section class="karta edit-akcni-karta">
+        <span class="dash-kicker">Nová položka</span>
+        <h2 class="priatele-nadpis-karty">Přidat cvik do globálního katalogu</h2>
+        <p class="napoveda">Přidaný cvik bude dostupný všem sportovcům při tvorbě i úpravě tréninků.</p>
+
+        <form method="post" action="/admin/exercises" class="formular edit-form-plny">
             <div class="pole">
                 <label for="admin-ex-name">Název cviku</label>
                 <input id="admin-ex-name" name="name" type="text" placeholder="Např. Hack Squat" required>
             </div>
 
-            <div class="pole">
-                <label for="admin-ex-muscle">Svalová partie</label>
-                <select id="admin-ex-muscle" name="muscle_group" required>
-                    <option value="Chest">Chest</option>
-                    <option value="Back">Back</option>
-                    <option value="Legs">Legs</option>
-                    <option value="Shoulders">Shoulders</option>
-                    <option value="Arms">Arms</option>
-                    <option value="Core">Core</option>
-                </select>
-            </div>
+            <div class="edit-dvojice-poli">
+                <div class="pole">
+                    <label for="admin-ex-muscle">Svalová partie</label>
+                    <select id="admin-ex-muscle" name="muscle_group" required>
+                        <option value="Chest">Chest</option>
+                        <option value="Back">Back</option>
+                        <option value="Legs">Legs</option>
+                        <option value="Shoulders">Shoulders</option>
+                        <option value="Arms">Arms</option>
+                        <option value="Core">Core</option>
+                    </select>
+                </div>
 
-            <div class="pole">
-                <label for="admin-ex-equipment">Typ náčiní</label>
-                <select id="admin-ex-equipment" name="equipment_type">
-                    <option value="barbell">Osa / velká činka (počítá kotouče)</option>
-                    <option value="dumbbell">Jednoručky / stroj / kladka (motivace)</option>
-                    <option value="bodyweight">Vlastní váha (motivace)</option>
-                </select>
+                <div class="pole">
+                    <label for="admin-ex-equipment">Typ náčiní</label>
+                    <select id="admin-ex-equipment" name="equipment_type">
+                        <option value="barbell">Osa / velká činka (kotouče)</option>
+                        <option value="dumbbell">Jednoručky / stroj / kladka</option>
+                        <option value="bodyweight">Vlastní váha</option>
+                    </select>
+                </div>
             </div>
 
             <div class="pole">
@@ -86,11 +115,29 @@
         </form>
     </section>
 
-    <section class="karta">
-        <h2>Aktuální katalog cviků ({{ cviky | length }})</h2>
-        <ul>
+    <section class="karta edit-akcni-karta">
+        <span class="dash-kicker">Databáze cviků</span>
+        <h2 class="priatele-nadpis-karty">Aktuální katalog cviků ({{ cviky | length }})</h2>
+        <p class="napoveda">Přehled všech cviků podle svalové partie a typu náčiní.</p>
+
+        <ul class="admin-katalog-seznam">
             {% for c in cviky %}
-                <li><strong>{{ c.name }}</strong> &mdash; {{ c.muscle_group }} ({{ c.equipment_type or "barbell" }})</li>
+                {% set eq = c.equipment_type or 'barbell' %}
+                <li class="admin-katalog-radek">
+                    <div>
+                        <strong>{{ c.name }}</strong>
+                        <span class="admin-katalog-partie">{{ c.muscle_group }}</span>
+                    </div>
+                    <span class="admin-eq-pill eq-{{ eq }}">
+                        {% if eq == 'barbell' %}
+                            Osa
+                        {% elif eq == 'dumbbell' %}
+                            Činka / stroj
+                        {% else %}
+                            Vlastní váha
+                        {% endif %}
+                    </span>
+                </li>
             {% endfor %}
         </ul>
     </section>
