@@ -261,3 +261,22 @@ def dokonci_trenink(db: sqlite3.Connection, log_id: int, user_id: int, note: str
         )
 
     return detail_treninku(db, log_id, user_id)
+
+
+def historie_treninku(db: sqlite3.Connection, user_id: int) -> list[dict]:
+    """Vrátí dokončené tréninky uživatele seřazené od nejnovějšího."""
+    return db.execute(
+        """
+        SELECT wl.id, wl.template_id, wl.start_time, wl.end_time,
+               wl.total_tonnage_kg, wl.note, wl.status,
+               wt.name AS template_name,
+               COUNT(ws.id) AS total_sets
+        FROM workout_logs wl
+        LEFT JOIN workout_templates wt ON wt.id = wl.template_id
+        LEFT JOIN workout_sets ws ON ws.workout_log_id = wl.id AND ws.is_completed = 1
+        WHERE wl.user_id = ? AND wl.status = 'completed'
+        GROUP BY wl.id
+        ORDER BY wl.end_time DESC, wl.id DESC
+        """,
+        (user_id,),
+    ).fetchall()
