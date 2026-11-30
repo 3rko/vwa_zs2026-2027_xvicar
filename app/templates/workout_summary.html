@@ -1,45 +1,103 @@
 {% extends "base.html" %}
 
-{% block titulek %}Shrnutí tréninku – Repify{% endblock %}
+{% block titulek %}Souhrn tréninku – Repify{% endblock %}
 
 {% block obsah %}
-<h1>Trénink dokončen!</h1>
-<p class="uspech">Skvělá práce! Tvůj trénink <strong>{{ trenink.template_name or "Vlastní trénink" }}</strong> byl uložen do historie.</p>
-
-<section class="funkce-mrizka">
-    <article class="karta">
-        <h2>Celková tonáž</h2>
-        <p class="velke-cislo">{{ trenink.total_tonnage_kg }} kg</p>
-        <p>Součet (váha &times; opakování) u splněných sérií.</p>
-    </article>
-
-    <article class="karta">
-        <h2>Aktuální Streak</h2>
-        <p class="velke-cislo">{{ user.current_streak }} týdnů</p>
-        <p>Tvůj streak byl aktualizován.</p>
-    </article>
-
-    <article class="karta">
-        <h2>Poznámka</h2>
-        <p>{{ trenink.note or "Bez poznámky." }}</p>
-    </article>
-</section>
-
-<h2>Přehled odcvičených sérií</h2>
-{% for blok in bloky_cviku %}
-    <h3>{{ blok.exercise_name }}</h3>
-    <ul>
-        {% for s in blok.serie %}
-            <li>
-                Série #{{ s.set_number }}: <strong>{{ s.weight_kg }} kg</strong> &times; <strong>{{ s.reps }} op.</strong>
-                {% if s.is_completed %}&mdash; <em>splněno</em>{% else %}&mdash; <em>nesplněno</em>{% endif %}
-            </li>
-        {% endfor %}
-    </ul>
-{% endfor %}
-
-<div class="hero-akce">
-    <a href="/dashboard" class="tlacitko">Zpět na Dashboard</a>
-    <a href="/templates" class="tlacitko tlacitko-sekundarni">Další trénink</a>
+<div class="dash-uvod">
+    <div>
+        <span class="dash-kicker">Skvělá práce &middot; Uloženo do historie</span>
+        <h1 class="dash-titulek">Trénink dokončen!</h1>
+        <p class="napoveda summary-podtitul">
+            Plán: <strong>{{ trenink.template_name or "Vlastní trénink" }}</strong>
+            {% if trenink.end_time %}
+                &middot; Dokončeno: <strong>{{ trenink.end_time }}</strong>
+            {% endif %}
+        </p>
+    </div>
+    <div class="dash-souhrn-odznaky">
+        <a href="/history" class="tlacitko tlacitko-sekundarni tlacitko-maly">Celá historie</a>
+        <a href="/dashboard" class="tlacitko tlacitko-maly">Zpět na Dashboard &rarr;</a>
+    </div>
 </div>
+
+<!-- 3 HORNÍ KPI KARTY SOUHRNU -->
+<div class="dash-kpi-mrizka">
+    <section class="dash-kpi-karta dash-kpi-makra">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Celková tonáž</span>
+            <span class="dash-pilulka-stav trenink">Výkon</span>
+        </div>
+        <p class="dash-kpi-cislo">{{ trenink.total_tonnage_kg }} <span>kg</span></p>
+        <p class="dash-plan-text">Součet (váha &times; opakování) ze všech splněných sérií.</p>
+    </section>
+
+    <section class="dash-kpi-karta dash-kpi-streak">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Aktuální Streak</span>
+            <span class="dash-pilulka-stav aktivni">Aktualizováno</span>
+        </div>
+        <p class="dash-kpi-cislo">
+            {{ user.current_streak or 0 }}
+            <span>{{ "den" if (user.current_streak or 0) == 1 else ("dny" if (user.current_streak or 0) in [2, 3, 4] else "dní") }}</span>
+        </p>
+        <p class="dash-plan-text">Tvoje tréninková série byla započítána.</p>
+    </section>
+
+    <section class="dash-kpi-karta dash-kpi-plan">
+        <div class="dash-kpi-hlavicka">
+            <span class="dash-kpi-stitek">Poznámka k tréninku</span>
+        </div>
+        {% if trenink.note %}
+            <p class="summary-poznamka">&bdquo;{{ trenink.note }}&ldquo;</p>
+        {% else %}
+            <p class="dash-plan-text">Bez poznámky. Příště můžeš připsat pocit z tréninku nebo energii.</p>
+        {% endif %}
+    </section>
+</div>
+
+<!-- PŘEHLED ODCVIČENÝCH CVIKŮ A SÉRIÍ -->
+<section class="dash-sekce">
+    <div class="dash-sekce-hlavicka">
+        <div>
+            <h2>Přehled odcvičených sérií</h2>
+            <p class="napoveda">Detailní rozpis všech cviků a sérií v tomto tréninku.</p>
+        </div>
+    </div>
+
+    {% if bloky_cviku %}
+        <div class="summary-cviky-mrizka">
+            {% for blok in bloky_cviku %}
+                {% set splnene = blok.serie | selectattr("is_completed") | list | length %}
+                <article class="karta summary-cvik-karta">
+                    <div class="dash-sablona-top">
+                        <span class="dash-zamereni-stit">{{ blok.muscle_group }}</span>
+                        <span class="dash-pilulka-stav {{ 'trenink' if splnene == (blok.serie | length) and splnene > 0 else 'volno' }}">
+                            {{ splnene }}/{{ blok.serie | length }} splněno
+                        </span>
+                    </div>
+
+                    <h3 class="summary-cvik-nazev">{{ loop.index }}. {{ blok.exercise_name }}</h3>
+
+                    <ul class="summary-serie-seznam">
+                        {% for s in blok.serie %}
+                            <li class="summary-serie-radek {% if s.is_completed %}je-splneno{% endif %}">
+                                <span>
+                                    <strong>Série #{{ s.set_number }}:</strong>
+                                    {{ s.weight_kg }} kg &times; {{ s.reps }} op.
+                                </span>
+                                {% if s.is_completed %}
+                                    <span class="summary-stav-pill hotovo">Splněno</span>
+                                {% else %}
+                                    <span class="summary-stav-pill nehotovo">Nesplněno</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="napoveda">V tomto tréninku nebyly zaznamenány žádné série.</p>
+    {% endif %}
+</section>
 {% endblock %}

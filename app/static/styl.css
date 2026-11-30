@@ -2640,3 +2640,85 @@ select:focus,
         grid-template-columns: 1fr;
     }
 }
+
+/* =========================================================
+   SOUHRN DOKONČENÉHO TRÉNINKU – KARTY CVIKŮ A STAVY SÉRIÍ
+   ========================================================= */
+.summary-podtitul {
+    margin: 4px 0 0;
+}
+
+.summary-poznamka {
+    margin: 0;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--tmava);
+}
+
+.summary-cviky-mrizka {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.summary-cvik-karta {
+    border-top: 4px solid var(--akcent);
+    border-radius: 16px;
+    padding: 16px 18px;
+}
+
+.summary-cvik-nazev {
+    margin: 8px 0 12px;
+    font-size: 1.12rem;
+    color: var(--tmava);
+}
+
+.summary-serie-seznam {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.summary-serie-radek {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    font-size: 0.9rem;
+}
+
+.summary-serie-radek.je-splneno {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+}
+
+.summary-stav-pill {
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.summary-stav-pill.hotovo {
+    background: #DCFCE7;
+    color: #14532D;
+}
+
+.summary-stav-pill.nehotovo {
+    background: #E2E8F0;
+    color: #475569;
+}
+
+@media (max-width: 56rem) {
+    .summary-cviky-mrizka {
+        grid-template-columns: 1fr;
+    }
+}
