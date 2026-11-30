@@ -200,7 +200,14 @@ def profil_ulozit(
 
 
 @router.get("/templates", response_class=HTMLResponse)
-def sablony_stranka(request: Request, db: Db, user: MaybeUser, zkopirovano: int = 0, vytvoreno: int = 0):
+def sablony_stranka(
+    request: Request,
+    db: Db,
+    user: MaybeUser,
+    zkopirovano: int = 0,
+    vytvoreno: int = 0,
+    smazano: int = 0,
+):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
@@ -208,12 +215,14 @@ def sablony_stranka(request: Request, db: Db, user: MaybeUser, zkopirovano: int 
     for s in moje:
         s["cviky"] = tpl_repo.cviky_v_sablone(db, s["id"])
         s["muze_upravit"] = True
+        s["lze_smazat"] = True
 
     systemove = tpl_repo.systemove_sablony(db)
     is_admin = "admin" in user.get("roles", [])
     for s in systemove:
         s["cviky"] = tpl_repo.cviky_v_sablone(db, s["id"])
         s["muze_upravit"] = is_admin
+        s["lze_smazat"] = False
 
     return templates.TemplateResponse(
         request,
@@ -224,6 +233,7 @@ def sablony_stranka(request: Request, db: Db, user: MaybeUser, zkopirovano: int 
             "systemove_sablony": systemove,
             "zkopirovano": bool(zkopirovano),
             "vytvoreno": bool(vytvoreno),
+            "smazano": bool(smazano),
         },
     )
 
@@ -254,6 +264,15 @@ def zkopirovat_sablonu_akce(template_id: int, db: Db, user: MaybeUser):
 
     tpl_repo.zkopiruj_sablonu(db, template_id, user["id"])
     return RedirectResponse("/templates?zkopirovano=1", status_code=303)
+
+
+@router.post("/templates/{template_id}/delete")
+def smazat_sablonu_akce(template_id: int, db: Db, user: MaybeUser):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    tpl_repo.smaz_vlastni_sablonu(db, template_id, user["id"])
+    return RedirectResponse("/templates?smazano=1", status_code=303)
 
 
 @router.get("/templates/{template_id}/edit", response_class=HTMLResponse)

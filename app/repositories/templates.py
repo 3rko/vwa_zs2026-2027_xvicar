@@ -85,7 +85,7 @@ def vytvor_sablonu(
     cur = db.execute(
         """
         INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
-        VALUES (?, ?, ?, ?, ?, 0, ?)
+        VALUES (?, ?, ?, ?, ?, 1, ?)
         """,
         (
             user_id,
@@ -124,13 +124,27 @@ def uprav_sablonu(
     )
 
 
+def smaz_vlastni_sablonu(db: sqlite3.Connection, template_id: int, user_id: int) -> bool:
+    """Smaže vlastní/zkopírovanou šablonu uživatele (nikdy systémovou šablonu)."""
+    sablona = db.execute(
+        "SELECT id FROM workout_templates WHERE id = ? AND user_id = ?",
+        (template_id, user_id),
+    ).fetchone()
+    if not sablona:
+        return False
+
+    db.execute("DELETE FROM workout_templates WHERE id = ? AND user_id = ?", (template_id, user_id))
+    return True
+
+
 def zkopiruj_sablonu(db: sqlite3.Connection, template_id: int, target_user_id: int) -> Optional[int]:
     """Zkopíruje existující šablonu (včetně jejích cviků) do vlastních plánů uživatele."""
     zdroj = podle_id(db, template_id)
     if zdroj is None:
         return None
 
-    novy_nazev = f"{zdroj['name']} (Kopie)"
+    cisty_nazev = zdroj["name"].replace(" (Kopie)", "").strip()
+    novy_nazev = f"{cisty_nazev} (Kopie)"
     nova_id = vytvor_sablonu(
         db,
         user_id=target_user_id,
@@ -141,7 +155,7 @@ def zkopiruj_sablonu(db: sqlite3.Connection, template_id: int, target_user_id: i
     )
 
     cviky = cviky_v_sablone(db, template_id)
-    for c in cviky:
+    for poradi, c in enumerate(cviky, start=1):
         db.execute(
             """
             INSERT INTO template_exercises
@@ -151,7 +165,7 @@ def zkopiruj_sablonu(db: sqlite3.Connection, template_id: int, target_user_id: i
             (
                 nova_id,
                 c["exercise_id"],
-                c["order_index"],
+                poradi,
                 c["target_sets"],
                 c["target_reps"],
                 c["target_weight_kg"],
@@ -259,7 +273,6 @@ def posun_polozku_sablony(
     prvni = polozky[idx]
     druhy = polozky[soused_idx]
 
-    # Dočasný záporný index zabrání kolizi unikátního omezení (template_id, order_index)
     db.execute(
         "UPDATE template_exercises SET order_index = -1 WHERE id = ?",
         (prvni["id"],),

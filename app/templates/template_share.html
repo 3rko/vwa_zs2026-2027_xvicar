@@ -10,6 +10,9 @@
     </div>
     <div class="dash-souhrn-odznaky">
         <span class="dash-odznak">Pauza: <strong>{{ sablona.rest_seconds }} s</strong></span>
+        <button type="button" class="tlacitko tlacitko-sekundarni tlacitko-maly" id="btn-kopirovat-sdileni">
+            Kopírovat odkaz
+        </button>
         {% if user %}
             <form method="post" action="/templates/{{ sablona.id }}/copy" class="dash-inline-form">
                 <button type="submit" class="tlacitko tlacitko-maly">+ Zkopírovat k sobě</button>
@@ -19,6 +22,8 @@
         {% endif %}
     </div>
 </div>
+
+<p class="uspech skryto" id="sdileni-kopie-hlaska">Odkaz na šablonu byl zkopírován do schránky. Můžeš ho poslat komukoliv.</p>
 
 <section class="karta">
     {% if sablona.description %}
@@ -38,4 +43,22 @@
         <p class="napoveda">Tato šablona zatím neobsahuje žádné cviky.</p>
     {% endif %}
 </section>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("btn-kopirovat-sdileni");
+    const hlaska = document.getElementById("sdileni-kopie-hlaska");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(window.location.href);
+            }
+        } catch (_) {}
+        if (hlaska) {
+            hlaska.classList.remove("skryto");
+        }
+    });
+});
+</script>
 {% endblock %}

@@ -1,122 +1,21 @@
-from collections.abc import Iterator
 import sqlite3
 from pathlib import Path
+from typing import Iterator
 
-DB_PATH = Path(__file__).resolve().parent.parent / "repify.db"
-
-SCHEMA_SQL = """
-PRAGMA foreign_keys = ON;
-
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL UNIQUE,
-    email TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    height_cm REAL,
-    weight_kg REAL,
-    gender TEXT,
-    goal TEXT,
-    workout_days TEXT DEFAULT 'Mon,Wed,Fri',
-    current_streak INTEGER NOT NULL DEFAULT 0,
-    last_streak_date TEXT,
-    friend_code TEXT NOT NULL UNIQUE,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE IF NOT EXISTS roles (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    code TEXT NOT NULL UNIQUE,
-    name TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS user_roles (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    role_id INTEGER NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
-    valid_from TEXT NOT NULL DEFAULT (datetime('now')),
-    valid_to TEXT,
-    UNIQUE(user_id, role_id, valid_from)
-);
-
-CREATE TABLE IF NOT EXISTS friendships (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    friend_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    status TEXT NOT NULL DEFAULT 'pending',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(user_id, friend_id),
-    CHECK (user_id != friend_id)
-);
-
-CREATE TABLE IF NOT EXISTS exercises (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL UNIQUE,
-    muscle_group TEXT NOT NULL,
-    description TEXT,
-    is_weighted INTEGER NOT NULL DEFAULT 1,
-    equipment_type TEXT NOT NULL DEFAULT 'barbell'
-);
-
-CREATE TABLE IF NOT EXISTS workout_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    description TEXT,
-    focus TEXT,
-    rest_seconds INTEGER NOT NULL DEFAULT 90,
-    is_public INTEGER NOT NULL DEFAULT 0,
-    share_token TEXT UNIQUE,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE IF NOT EXISTS template_exercises (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    template_id INTEGER NOT NULL REFERENCES workout_templates(id) ON DELETE CASCADE,
-    exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE RESTRICT,
-    order_index INTEGER NOT NULL,
-    target_sets INTEGER NOT NULL DEFAULT 3,
-    target_reps TEXT NOT NULL DEFAULT '8-12',
-    target_weight_kg REAL DEFAULT 0,
-    UNIQUE(template_id, order_index)
-);
-
-CREATE TABLE IF NOT EXISTS workout_logs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    template_id INTEGER REFERENCES workout_templates(id) ON DELETE SET NULL,
-    start_time TEXT NOT NULL DEFAULT (datetime('now')),
-    end_time TEXT,
-    total_tonnage_kg REAL NOT NULL DEFAULT 0,
-    note TEXT,
-    status TEXT NOT NULL DEFAULT 'in_progress'
-);
-
-CREATE TABLE IF NOT EXISTS workout_sets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workout_log_id INTEGER NOT NULL REFERENCES workout_logs(id) ON DELETE CASCADE,
-    exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE RESTRICT,
-    set_number INTEGER NOT NULL,
-    weight_kg REAL NOT NULL DEFAULT 0,
-    reps INTEGER NOT NULL DEFAULT 0,
-    is_completed INTEGER NOT NULL DEFAULT 0,
-    UNIQUE(workout_log_id, exercise_id, set_number)
-);
-"""
+DB_PATH = Path(__file__).resolve().parent / "repify.db"
 
 
-def _dict_factory(cursor: sqlite3.Cursor, row: tuple) -> dict:
-    return {col[0]: row[idx] for idx, col in enumerate(cursor.description)}
-
-
-def get_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-    conn.row_factory = _dict_factory
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
+def dict_factory(cursor: sqlite3.Cursor, row: tuple) -> dict:
+    """Převede řádek z databáze na slovník {sloupec: hodnota}."""
+    nazvy = [col[0] for col in cursor.description]
+    return dict(zip(nazvy, row))
 
 
 def get_db() -> Iterator[sqlite3.Connection]:
-    conn = get_connection()
+    """Dependency pro FastAPI: otevře spojení, zajistí commit/rollback a zavře."""
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = dict_factory
+    conn.execute("PRAGMA foreign_keys = ON")
     try:
         yield conn
         conn.commit()
@@ -127,151 +26,269 @@ def get_db() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def init_db() -> None:
-    """Vytvoří tabulky, provede bezpečné migrace a naplní číselníky a ukázkové šablony."""
-    with get_connection() as conn:
-        conn.executescript(SCHEMA_SQL)
+def _zajisti_sloupce(conn: sqlite3.Connection) -> None:
+    """Bezpečně doplní nové sloupce do existující databáze."""
+    user_cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+    if "last_streak_date" not in user_cols:
+        conn.execute("ALTER TABLE users ADD COLUMN last_streak_date TEXT")
 
-        columns = [
-            row["name"]
-            for row in conn.execute("PRAGMA table_info(exercises)").fetchall()
-        ]
-        if "equipment_type" not in columns:
-            conn.execute(
-                "ALTER TABLE exercises ADD COLUMN equipment_type TEXT NOT NULL DEFAULT 'barbell'"
-            )
+    ex_cols = {r["name"] for r in conn.execute("PRAGMA table_info(exercises)").fetchall()}
+    if "equipment_type" not in ex_cols:
+        conn.execute("ALTER TABLE exercises ADD COLUMN equipment_type TEXT NOT NULL DEFAULT 'barbell'")
 
-        conn.executemany(
-            "INSERT OR IGNORE INTO roles (code, name) VALUES (?, ?)",
-            [
-                ("athlete", "Sportovec"),
-                ("admin", "Administrátor"),
-            ],
-        )
+    tpl_cols = {r["name"] for r in conn.execute("PRAGMA table_info(workout_templates)").fetchall()}
+    if "rest_seconds" not in tpl_cols:
+        conn.execute("ALTER TABLE workout_templates ADD COLUMN rest_seconds INTEGER NOT NULL DEFAULT 90")
 
-        # Katalog cviků včetně typu náčiní
-        cviky = [
-            ("Barbell Bench Press", "Chest", "Tlak s velkou činkou vleže na rovné lavici.", 1, "barbell"),
-            ("Incline Dumbbell Press", "Chest", "Tlaky s jednoručkami na šikmé lavici.", 1, "dumbbell"),
-            ("Barbell Back Squat", "Legs", "Dřep s velkou činkou na zádech.", 1, "barbell"),
-            ("Romanian Deadlift", "Legs", "Rumunský mrtvý tah pro zadní stranu stehen.", 1, "barbell"),
-            ("Leg Press", "Legs", "Tlaky nohama na leg pressu v plném rozsahu pohybu.", 1, "dumbbell"),
-            ("Bulgarian Split Squat", "Legs", "Bulharský dřep s jednoručkami pro stabilitu a kvadricepsy.", 1, "dumbbell"),
-            ("Lat Pulldown", "Back", "Stahování horní kladky na záda.", 1, "dumbbell"),
-            ("Barbell Bent-Over Row", "Back", "Přítahy velké činky v předklonu.", 1, "barbell"),
-            ("Pull-Ups", "Back", "Shyby nadhmatem s kontrolovaným spouštěním.", 0, "bodyweight"),
-            ("Overhead Barbell Press", "Shoulders", "Tlaky s velkou činkou nad hlavu ve stoje.", 1, "barbell"),
-            ("Dumbbell Lateral Raise", "Shoulders", "Upažování s jednoručkami pro střední část ramen.", 1, "dumbbell"),
-            ("Tricep Cable Pushdown", "Arms", "Stahování horní kladky na triceps s lokty u těla.", 1, "dumbbell"),
-            ("Barbell Bicep Curl", "Arms", "Bicepsový zdvih s velkou činkou ve stoje.", 1, "barbell"),
-            ("Plank", "Core", "Výdrž na předloktí s pevným středem těla.", 0, "bodyweight"),
-            ("Hanging Leg Raises", "Core", "Přednožování ve visu pro spodní část břišních svalů.", 0, "bodyweight"),
-        ]
-        conn.executemany(
-            """
-            INSERT OR IGNORE INTO exercises (name, muscle_group, description, is_weighted, equipment_type)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            cviky,
-        )
+    te_cols = {r["name"] for r in conn.execute("PRAGMA table_info(template_exercises)").fetchall()}
+    if "target_weight_kg" not in te_cols:
+        conn.execute("ALTER TABLE template_exercises ADD COLUMN target_weight_kg REAL NOT NULL DEFAULT 0")
 
-        # Odstraníme případné duplicitní systémové šablony se stejným názvem, které nemají oficiální share_token
-        conn.execute(
-            """
-            DELETE FROM workout_templates
-            WHERE user_id IS NULL
-              AND (share_token IS NULL OR share_token = '')
-              AND name IN (
-                  'Full Body 3x (Začátečník / Základ)',
-                  'Push / Pull / Legs – Push',
-                  'Push / Pull / Legs – Pull',
-                  'Lower Body & Core (Nohy a střed těla)',
-                  'Upper Body (Horní polovina těla)'
+
+def _vycisti_a_obnov_systemove_sablony(conn: sqlite3.Connection) -> None:
+    """Odstraní rozbité/duplicitní systémové šablony a naplní čisté šablony s nenulovými váhami."""
+    # Smažeme systémové šablony, které mají duplicitní cviky nebo položky s nulovou váhou
+    rozbite = conn.execute(
+        """
+        SELECT wt.id
+        FROM workout_templates wt
+        WHERE wt.user_id IS NULL
+          AND (
+              EXISTS (
+                  SELECT 1 FROM template_exercises te
+                  WHERE te.template_id = wt.id AND COALESCE(te.target_weight_kg, 0) <= 0
               )
-            """
-        )
+              OR (
+                  SELECT COUNT(*) FROM template_exercises te WHERE te.template_id = wt.id
+              ) > (
+                  SELECT COUNT(DISTINCT te2.exercise_id) FROM template_exercises te2 WHERE te2.template_id = wt.id
+              )
+          )
+        """
+    ).fetchall()
 
-        # Systémové šablony
-        sablony = [
-            ("Full Body 3x (Začátečník / Základ)", "Komplexní trénink celého těla 3x týdně.", "Full Body", 90, 1, "SYS-FB-3X"),
-            ("Push / Pull / Legs – Push", "Tlaky na hrudník, ramena a triceps.", "Push", 90, 1, "SYS-PPL-PUSH"),
-            ("Push / Pull / Legs – Pull", "Tahové cviky na záda, zadní delty a biceps.", "Pull", 90, 1, "SYS-PPL-PULL"),
-            ("Lower Body & Core (Nohy a střed těla)", "Silový trénink dolní poloviny těla a břicha.", "Legs", 120, 1, "SYS-LEGS-CORE"),
-            ("Upper Body (Horní polovina těla)", "Vyvážený rozpis pro prsa, záda, ramena i paže.", "Upper Body", 90, 1, "SYS-UPPER-BODY"),
-        ]
-        for name, desc, focus, rest, is_pub, token in sablony:
-            conn.execute(
+    for r in rozbite:
+        conn.execute("DELETE FROM workout_templates WHERE id = ?", (r["id"],))
+
+    def _id_cviku(nazev: str) -> int:
+        radek = conn.execute("SELECT id FROM exercises WHERE name = ? LIMIT 1", (nazev,)).fetchone()
+        if radek:
+            return int(radek["id"])
+        cur = conn.execute(
+            "INSERT INTO exercises (name, muscle_group, description, is_weighted, equipment_type, is_global) VALUES (?, 'Full Body', '', 1, 'barbell', 1)",
+            (nazev,),
+        )
+        return int(cur.lastrowid)
+
+    sablony_definice = [
+        (
+            "sys-fullbody-3x",
+            "Full Body 3x (Začátečník / Základ)",
+            "Komplexní trénink celého těla vhodný 3x týdně s předvyplněnými startovními váhami.",
+            "Full Body",
+            90,
+            [
+                (_id_cviku("Barbell Back Squat"), 1, 3, "8-10", 40.0),
+                (_id_cviku("Barbell Bench Press"), 2, 3, "8-10", 30.0),
+                (_id_cviku("Barbell Bent-Over Row"), 3, 3, "8-12", 30.0),
+                (_id_cviku("Overhead Barbell Press"), 4, 3, "8-12", 20.0),
+            ],
+        ),
+        (
+            "sys-upper-push",
+            "Upper Body Push (Prsa, Ramena, Triceps)",
+            "Silově-objemový trénink horní poloviny těla se zaměřením na tlaky.",
+            "Upper Body",
+            90,
+            [
+                (_id_cviku("Barbell Bench Press"), 1, 4, "6-8", 35.0),
+                (_id_cviku("Incline Dumbbell Press"), 2, 3, "8-10", 14.0),
+                (_id_cviku("Overhead Barbell Press"), 3, 3, "8-10", 22.5),
+                (_id_cviku("Dumbbell Lateral Raises"), 4, 4, "12-15", 6.0),
+                (_id_cviku("Tricep Cable Pushdown"), 5, 3, "10-12", 15.0),
+            ],
+        ),
+        (
+            "sys-pull-back",
+            "Pull & Back (Záda, Zadní delty, Biceps)",
+            "Tahové cviky na záda, zadní ramena a paže.",
+            "Pull",
+            90,
+            [
+                (_id_cviku("Conventional Deadlift"), 1, 3, "5-6", 60.0),
+                (_id_cviku("Barbell Bent-Over Row"), 2, 3, "8-10", 35.0),
+                (_id_cviku("Dumbbell Lateral Raises"), 3, 3, "12-15", 6.0),
+                (_id_cviku("Barbell Bicep Curl"), 4, 3, "10-12", 20.0),
+            ],
+        ),
+        (
+            "sys-legs-lower",
+            "Lower Body & Core (Nohy a střed těla)",
+            "Silový trénink dolní poloviny těla.",
+            "Legs",
+            120,
+            [
+                (_id_cviku("Barbell Back Squat"), 1, 4, "6-8", 45.0),
+                (_id_cviku("Romanian Deadlift"), 2, 3, "8-10", 40.0),
+                (_id_cviku("Barbell Bench Press"), 3, 3, "8-10", 30.0),
+            ],
+        ),
+    ]
+
+    for token, nazev, popis, zamereni, pauza, cviky_seznam in sablony_definice:
+        existuje = conn.execute(
+            "SELECT id FROM workout_templates WHERE share_token = ? AND user_id IS NULL",
+            (token,),
+        ).fetchone()
+        if not existuje:
+            cur = conn.execute(
                 """
-                INSERT OR IGNORE INTO workout_templates
-                    (user_id, name, description, focus, rest_seconds, is_public, share_token)
-                VALUES (NULL, ?, ?, ?, ?, ?, ?)
+                INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
+                VALUES (NULL, ?, ?, ?, ?, 1, ?)
                 """,
-                (name, desc, focus, rest, is_pub, token),
+                (nazev, popis, zamereni, pauza, token),
             )
-
-        def tpl_id(token: str) -> int:
-            return conn.execute(
-                "SELECT id FROM workout_templates WHERE share_token = ?", (token,)
-            ).fetchone()["id"]
-
-        def ex_id(nazev: str) -> int:
-            return conn.execute(
-                "SELECT id FROM exercises WHERE name = ?", (nazev,)
-            ).fetchone()["id"]
-
-        polozky = [
-            # 1. Full Body 3x
-            (tpl_id("SYS-FB-3X"), ex_id("Barbell Bench Press"), 1, 3, "8-10", 40.0),
-            (tpl_id("SYS-FB-3X"), ex_id("Barbell Back Squat"), 2, 3, "8-10", 50.0),
-            (tpl_id("SYS-FB-3X"), ex_id("Barbell Bent-Over Row"), 3, 3, "8-12", 40.0),
-            (tpl_id("SYS-FB-3X"), ex_id("Overhead Barbell Press"), 4, 3, "8-12", 30.0),
-
-            # 2. Push
-            (tpl_id("SYS-PPL-PUSH"), ex_id("Barbell Bench Press"), 1, 4, "6-10", 50.0),
-            (tpl_id("SYS-PPL-PUSH"), ex_id("Incline Dumbbell Press"), 2, 3, "8-12", 20.0),
-            (tpl_id("SYS-PPL-PUSH"), ex_id("Overhead Barbell Press"), 3, 3, "8-10", 35.0),
-            (tpl_id("SYS-PPL-PUSH"), ex_id("Dumbbell Lateral Raise"), 4, 4, "12-15", 10.0),
-            (tpl_id("SYS-PPL-PUSH"), ex_id("Tricep Cable Pushdown"), 5, 3, "10-12", 25.0),
-
-            # 3. Pull
-            (tpl_id("SYS-PPL-PULL"), ex_id("Barbell Bent-Over Row"), 1, 4, "8-10", 45.0),
-            (tpl_id("SYS-PPL-PULL"), ex_id("Lat Pulldown"), 2, 3, "8-12", 45.0),
-            (tpl_id("SYS-PPL-PULL"), ex_id("Pull-Ups"), 3, 3, "6-10", 0.0),
-            (tpl_id("SYS-PPL-PULL"), ex_id("Barbell Bicep Curl"), 4, 3, "10-12", 25.0),
-
-            # 4. Lower Body & Core
-            (tpl_id("SYS-LEGS-CORE"), ex_id("Barbell Back Squat"), 1, 4, "6-10", 60.0),
-            (tpl_id("SYS-LEGS-CORE"), ex_id("Romanian Deadlift"), 2, 3, "8-10", 60.0),
-            (tpl_id("SYS-LEGS-CORE"), ex_id("Leg Press"), 3, 3, "10-12", 100.0),
-            (tpl_id("SYS-LEGS-CORE"), ex_id("Hanging Leg Raises"), 4, 3, "10-15", 0.0),
-
-            # 5. Upper Body
-            (tpl_id("SYS-UPPER-BODY"), ex_id("Barbell Bench Press"), 1, 3, "8-10", 45.0),
-            (tpl_id("SYS-UPPER-BODY"), ex_id("Lat Pulldown"), 2, 3, "8-12", 45.0),
-            (tpl_id("SYS-UPPER-BODY"), ex_id("Overhead Barbell Press"), 3, 3, "8-10", 30.0),
-            (tpl_id("SYS-UPPER-BODY"), ex_id("Dumbbell Lateral Raise"), 4, 3, "12-15", 10.0),
-            (tpl_id("SYS-UPPER-BODY"), ex_id("Barbell Bicep Curl"), 5, 2, "10-12", 25.0),
-            (tpl_id("SYS-UPPER-BODY"), ex_id("Tricep Cable Pushdown"), 6, 2, "10-12", 25.0),
-        ]
-        conn.executemany(
-            """
-            INSERT OR IGNORE INTO template_exercises
-                (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            polozky,
-        )
-
-        # Sjednotíme výchozí váhy u systémových šablon, aby nikde nevisela zapomenutá nula u zátěžových cviků
-        for t_id, ex_ident, _, _, _, vaha in polozky:
-            if vaha > 0:
+            tpl_id = cur.lastrowid
+            for ex_id, poradi, serie, opakovani, vaha in cviky_seznam:
                 conn.execute(
                     """
-                    UPDATE template_exercises
-                    SET target_weight_kg = ?
-                    WHERE template_id = ? AND exercise_id = ? AND COALESCE(target_weight_kg, 0) = 0
+                    INSERT INTO template_exercises
+                        (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
+                    VALUES (?, ?, ?, ?, ?, ?)
                     """,
-                    (vaha, t_id, ex_ident),
+                    (tpl_id, ex_id, poradi, serie, opakovani, vaha),
                 )
 
+
+def init_db() -> None:
+    """Vytvoří tabulky, doplní nové sloupce a vloží výchozí data (seed)."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = dict_factory
+    conn.execute("PRAGMA foreign_keys = ON")
+
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                height_cm REAL,
+                weight_kg REAL,
+                gender TEXT,
+                goal TEXT,
+                workout_days TEXT DEFAULT 'Mon,Wed,Fri',
+                current_streak INTEGER NOT NULL DEFAULT 0,
+                last_streak_date TEXT,
+                friend_code TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS roles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                code TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS user_roles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                role_id INTEGER NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+                valid_from TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                valid_to TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS exercises (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                muscle_group TEXT NOT NULL,
+                description TEXT,
+                is_weighted INTEGER NOT NULL DEFAULT 1,
+                equipment_type TEXT NOT NULL DEFAULT 'barbell',
+                is_global INTEGER NOT NULL DEFAULT 1
+            );
+
+            CREATE TABLE IF NOT EXISTS workout_templates (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                description TEXT,
+                focus TEXT,
+                rest_seconds INTEGER NOT NULL DEFAULT 90,
+                is_public INTEGER NOT NULL DEFAULT 0,
+                share_token TEXT UNIQUE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS template_exercises (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                template_id INTEGER NOT NULL REFERENCES workout_templates(id) ON DELETE CASCADE,
+                exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+                order_index INTEGER NOT NULL,
+                target_sets INTEGER NOT NULL DEFAULT 3,
+                target_reps TEXT NOT NULL DEFAULT '8-12',
+                target_weight_kg REAL NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS workout_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                template_id INTEGER REFERENCES workout_templates(id) ON DELETE SET NULL,
+                start_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                end_time TEXT,
+                total_tonnage_kg REAL NOT NULL DEFAULT 0,
+                note TEXT,
+                status TEXT NOT NULL DEFAULT 'in_progress'
+            );
+
+            CREATE TABLE IF NOT EXISTS workout_sets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                workout_log_id INTEGER NOT NULL REFERENCES workout_logs(id) ON DELETE CASCADE,
+                exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+                set_number INTEGER NOT NULL,
+                weight_kg REAL NOT NULL DEFAULT 0,
+                reps INTEGER NOT NULL DEFAULT 0,
+                is_completed INTEGER NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS friendships (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                friend_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            """
+        )
+
+        _zajisti_sloupce(conn)
+
+        conn.execute("INSERT OR IGNORE INTO roles (code, name) VALUES (?, ?)", ("athlete", "Sportovec"))
+        conn.execute("INSERT OR IGNORE INTO roles (code, name) VALUES (?, ?)", ("admin", "Administrátor"))
+
+        pocet_cviku = conn.execute("SELECT COUNT(*) AS cnt FROM exercises").fetchone()["cnt"]
+        if pocet_cviku == 0:
+            cviky = [
+                ("Barbell Bench Press", "Chest", "Tlak s velkou činkou vleže na rovné lavici.", 1, "barbell", 1),
+                ("Incline Dumbbell Press", "Chest", "Tlak s jednoručkami na šikmé lavici hlavou nahoru.", 1, "dumbbell", 1),
+                ("Barbell Back Squat", "Legs", "Dřep s velkou činkou na zádech.", 1, "barbell", 1),
+                ("Romanian Deadlift", "Legs", "Rumunský mrtvý tah pro hamstringy a hýždě.", 1, "barbell", 1),
+                ("Conventional Deadlift", "Back", "Klasický mrtvý tah ze země.", 1, "barbell", 1),
+                ("Pull-Ups", "Back", "Shyby nadhmatem na hrazdě.", 0, "bodyweight", 1),
+                ("Barbell Bent-Over Row", "Back", "Přítahy velké činky v předklonu.", 1, "barbell", 1),
+                ("Overhead Barbell Press", "Shoulders", "Tlaky s velkou činkou vestoje nad hlavu.", 1, "barbell", 1),
+                ("Dumbbell Lateral Raises", "Shoulders", "Upažování s jednoručkami vestoje.", 1, "dumbbell", 1),
+                ("Barbell Bicep Curl", "Arms", "Bicepsový zdvih s velkou činkou vestoje.", 1, "barbell", 1),
+                ("Tricep Cable Pushdown", "Arms", "Stahování horní kladky na triceps.", 1, "dumbbell", 1),
+            ]
+            conn.executemany(
+                "INSERT INTO exercises (name, muscle_group, description, is_weighted, equipment_type, is_global) VALUES (?, ?, ?, ?, ?, ?)",
+                cviky,
+            )
+
+        _vycisti_a_obnov_systemove_sablony(conn)
+
         conn.commit()
+    finally:
+        conn.close()
