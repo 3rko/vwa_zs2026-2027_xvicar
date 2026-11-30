@@ -4,6 +4,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.dependencies import Db, MaybeUser
+from app.repositories import exercises as exercises_repo
 from app.repositories import workouts as workouts_repo
 
 router = APIRouter(prefix="/workouts", tags=["Tréninky"])
@@ -39,6 +40,7 @@ def aktivni_trenink(
         return RedirectResponse(f"/workouts/summary/{log_id}", status_code=303)
 
     bloky_cviku = workouts_repo.serie_v_treninku(db, log_id, user["id"])
+    katalog_cviku = exercises_repo.vsechny_cviky(db)
     pocet_cviku = len(bloky_cviku)
 
     if pocet_cviku == 0:
@@ -55,13 +57,11 @@ def aktivni_trenink(
         serie_list = aktualni_blok["serie"]
         celkem_setu = len(serie_list)
 
-        # Najdeme první nesplněnou sérii; pokud jsou všechny hotové, vezmeme poslední
         nesplnene_idx = [i for i, s in enumerate(serie_list) if not s["is_completed"]]
         aktualni_set_idx = nesplnene_idx[0] if nesplnene_idx else max(0, celkem_setu - 1)
         aktualni_serie = serie_list[aktualni_set_idx] if serie_list else None
         zbyle_sety = len(nesplnene_idx)
 
-        # Náhled cviku pro obrazovku PAUZA (buď pokračující aktuální cvik, nebo další cvik v pořadí)
         if zbyle_sety > 0:
             dalsi_blok = aktualni_blok
         elif aktualni_step + 1 < pocet_cviku:
@@ -76,6 +76,7 @@ def aktivni_trenink(
             "user": user,
             "trenink": trenink,
             "bloky_cviku": bloky_cviku,
+            "katalog_cviku": katalog_cviku,
             "aktualni_blok": aktualni_blok,
             "aktualni_serie": aktualni_serie,
             "aktualni_set_idx": aktualni_set_idx,
@@ -108,7 +109,6 @@ def uloz_stav_serie(
     aktualni_step = max(0, min(step, max(0, pocet_cviku - 1)))
 
     if smer == "prev":
-        # Uložíme úpravu aktuální série (zůstane nesplněná) a vrátíme se o sérii/cvik zpět
         workouts_repo.uloz_serii(db, set_id, user["id"], weight_kg, reps, 0)
         if pocet_cviku > 0:
             serie_list = bloky[aktualni_step]["serie"]
@@ -123,7 +123,6 @@ def uloz_stav_serie(
                 return RedirectResponse(f"/workouts/active/{log_id}?step={aktualni_step - 1}", status_code=303)
         return RedirectResponse(f"/workouts/active/{log_id}?step={aktualni_step}", status_code=303)
 
-    # smer == "next": označíme aktuální sérii jako splněnou
     workouts_repo.uloz_serii(db, set_id, user["id"], weight_kg, reps, 1)
 
     if pocet_cviku > 0:
@@ -132,7 +131,6 @@ def uloz_stav_serie(
             (s["id"] != set_id and not s["is_completed"]) for s in serie_list
         )
         if not zbyva_v_cviku and aktualni_step + 1 < pocet_cviku:
-            # Byla to poslední série tohoto cviku -> přepneme rovnou na další cvik + pauzu
             return RedirectResponse(
                 f"/workouts/active/{log_id}?step={aktualni_step + 1}&rest=1",
                 status_code=303,
@@ -156,6 +154,38 @@ def pridej_serii(
     workouts_repo.pridej_serii_ke_cviku(db, log_id, exercise_id, user["id"])
     rest_param = "&rest=1" if stay_rest else ""
     return RedirectResponse(f"/workouts/active/{log_id}?step={step}{rest_param}", status_code=303)
+
+
+@router.post("/active/{log_id}/skip-exercise")
+def preskoc_cvik(
+    log_id: int,
+    db: Db,
+    user: MaybeUser,
+    step: int = Form(default=0),
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    bloky = workouts_repo.serie_v_treninku(db, log_id, user["id"])
+    dalsi_step = min(step + 1, max(0, len(bloky) - 1))
+    return RedirectResponse(f"/workouts/active/{log_id}?step={dalsi_step}", status_code=303)
+
+
+@router.post("/active/{log_id}/add-exercise")
+def pridej_cvik_do_treninku_akce(
+    log_id: int,
+    db: Db,
+    user: MaybeUser,
+    exercise_id: int = Form(),
+    sets_count: int = Form(default=3),
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    workouts_repo.pridej_cvik_do_treninku(db, log_id, exercise_id, user["id"], sets_count)
+    bloky = workouts_repo.serie_v_treninku(db, log_id, user["id"])
+    posledni_idx = max(0, len(bloky) - 1)
+    return RedirectResponse(f"/workouts/active/{log_id}?step={posledni_idx}", status_code=303)
 
 
 @router.post("/active/{log_id}/finish")

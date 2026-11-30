@@ -1,61 +1,7 @@
-import re
 import sqlite3
 from datetime import datetime, timezone
 from typing import Optional
 from app.repositories import templates as tpl_repo
-
-
-def _cilovy_pocet_opakovani(target_reps: str) -> int:
-    """Převede řetězec jako '8-12' nebo '10' na cílové číslo opakování (horní hranici)."""
-    if not target_reps:
-        return 10
-    cisla = [int(x) for x in re.findall(r"\d+", str(target_reps))]
-    if not cisla:
-        return 10
-    return max(1, max(cisla))
-
-
-def _vypocitej_startovni_vahu(
-    db: sqlite3.Connection,
-    user_id: int,
-    exercise_id: int,
-    muscle_group: str,
-    sablona_vaha: float,
-    cilove_opakovani: int,
-) -> float:
-    """
-    Určí předvyplněnou váhu pro cvik:
-    - pokud existuje předchozí dokončený trénink se splněnými sériemi u tohoto cviku,
-      vezme se minulá váha a pokud byly splněny všechny cílové opakování, váha se pozvolna zvedne;
-    - jinak použije váhu ze šablony.
-    """
-    posledni_serie = db.execute(
-        """
-        SELECT ws.weight_kg, ws.reps, wl.id AS log_id
-        FROM workout_sets ws
-        JOIN workout_logs wl ON wl.id = ws.workout_log_id
-        WHERE wl.user_id = ?
-          AND wl.status = 'completed'
-          AND ws.exercise_id = ?
-          AND ws.is_completed = 1
-        ORDER BY wl.end_time DESC, ws.set_number ASC
-        """,
-        (user_id, exercise_id),
-    ).fetchall()
-
-    if posledni_serie:
-        posledni_log_id = posledni_serie[0]["log_id"]
-        serie_z_posledniho = [r for r in posledni_serie if r["log_id"] == posledni_log_id]
-        minula_vaha = float(serie_z_posledniho[0]["weight_kg"] or 0.0)
-
-        if minula_vaha > 0:
-            splnilo_vse = all(int(s["reps"] or 0) >= cilove_opakovani for s in serie_z_posledniho)
-            if splnilo_vse:
-                krok = 5.0 if muscle_group == "Legs" else 2.5
-                return round(minula_vaha + krok, 1)
-            return round(minula_vaha, 1)
-
-    return round(float(sablona_vaha or 0.0), 1)
 
 
 def zaloz_trenink_ze_sablony(
@@ -63,7 +9,7 @@ def zaloz_trenink_ze_sablony(
     user_id: int,
     template_id: Optional[int] = None,
 ) -> int:
-    """Vytvoří nový rozpracovaný trénink a předvyplní série včetně váhy a opakování."""
+    """Vytvoří nový rozpracovaný trénink (workout_logs) a předvyplní série ze šablony."""
     nyni = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     cur = db.execute(
         """
@@ -78,32 +24,24 @@ def zaloz_trenink_ze_sablony(
         cviky = tpl_repo.cviky_v_sablone(db, template_id)
         for c in cviky:
             pocet_serii = max(1, int(c["target_sets"] or 3))
-            cil_op = _cilovy_pocet_opakovani(c.get("target_reps") or "8-12")
-            vaha = _vypocitej_startovni_vahu(
-                db=db,
-                user_id=user_id,
-                exercise_id=c["exercise_id"],
-                muscle_group=c.get("muscle_group") or "",
-                sablona_vaha=float(c.get("target_weight_kg") or 0.0),
-                cilove_opakovani=cil_op,
-            )
+            vychozi_vaha = float(c.get("target_weight_kg") or 0.0)
             for poradi in range(1, pocet_serii + 1):
                 db.execute(
                     """
                     INSERT INTO workout_sets (workout_log_id, exercise_id, set_number, weight_kg, reps, is_completed)
-                    VALUES (?, ?, ?, ?, ?, 0)
+                    VALUES (?, ?, ?, ?, 0, 0)
                     """,
-                    (log_id, c["exercise_id"], poradi, vaha, cil_op),
+                    (log_id, c["exercise_id"], poradi, vychozi_vaha),
                 )
 
     return log_id
 
 
 def detail_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> Optional[dict]:
-    """Načte hlavičku tréninku včetně nastavené délky pauzy ze šablony."""
+    """Načte hlavičku tréninku a ověří, že patří danému uživateli."""
     return db.execute(
         """
-        SELECT wl.*, wt.name AS template_name, COALESCE(wt.rest_seconds, 90) AS rest_seconds
+        SELECT wl.*, wt.name AS template_name
         FROM workout_logs wl
         LEFT JOIN workout_templates wt ON wt.id = wl.template_id
         WHERE wl.id = ? AND wl.user_id = ?
@@ -129,7 +67,7 @@ def serie_v_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> list[
         LEFT JOIN template_exercises te
                ON te.template_id = wl.template_id AND te.exercise_id = ws.exercise_id
         WHERE ws.workout_log_id = ?
-        ORDER BY order_index ASC, e.id ASC, ws.set_number ASC
+        ORDER BY ws.id ASC, ws.set_number ASC
         """,
         (log_id,),
     ).fetchall()
@@ -140,17 +78,18 @@ def serie_v_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> list[
         if ex_id not in seskupeno:
             posledni = db.execute(
                 """
-                SELECT ws.weight_kg, ws.reps
+                SELECT ws.weight_kg, ws.reps, wl.end_time
                 FROM workout_sets ws
                 JOIN workout_logs wl ON wl.id = ws.workout_log_id
                 WHERE wl.user_id = ?
                   AND wl.status = 'completed'
+                  AND wl.id != ?
                   AND ws.exercise_id = ?
                   AND ws.is_completed = 1
                 ORDER BY wl.end_time DESC, ws.set_number DESC
                 LIMIT 1
                 """,
-                (user_id, ex_id),
+                (user_id, log_id, ex_id),
             ).fetchone()
 
             seskupeno[ex_id] = {
@@ -202,12 +141,12 @@ def uloz_serii(
 
 
 def pridej_serii_ke_cviku(db: sqlite3.Connection, log_id: int, exercise_id: int, user_id: int) -> None:
-    """Přidá novou sérii a předvyplní u ní váhu a opakování podle poslední série daného cviku."""
+    """Přidá na konec daného cviku v běžícím tréninku novou sérii."""
     trenink = detail_treninku(db, log_id, user_id)
     if not trenink:
         return
 
-    posledni = db.execute(
+    posledni_set = db.execute(
         """
         SELECT set_number, weight_kg, reps
         FROM workout_sets
@@ -218,9 +157,9 @@ def pridej_serii_ke_cviku(db: sqlite3.Connection, log_id: int, exercise_id: int,
         (log_id, exercise_id),
     ).fetchone()
 
-    nove_cislo = (posledni["set_number"] + 1) if posledni else 1
-    vychozi_vaha = float(posledni["weight_kg"]) if posledni else 0.0
-    vychozi_op = int(posledni["reps"]) if posledni else 10
+    nove_cislo = (posledni_set["set_number"] if posledni_set else 0) + 1
+    vychozi_vaha = float(posledni_set["weight_kg"] or 0.0) if posledni_set else 0.0
+    vychozi_op = int(posledni_set["reps"] or 0) if posledni_set else 0
 
     db.execute(
         """
@@ -231,8 +170,52 @@ def pridej_serii_ke_cviku(db: sqlite3.Connection, log_id: int, exercise_id: int,
     )
 
 
+def pridej_cvik_do_treninku(
+    db: sqlite3.Connection,
+    log_id: int,
+    exercise_id: int,
+    user_id: int,
+    sets_count: int = 3,
+) -> None:
+    """Přidá do běžícího tréninku neplánovaný cvik z katalogu."""
+    trenink = detail_treninku(db, log_id, user_id)
+    if not trenink:
+        return
+
+    cvik = db.execute("SELECT id FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
+    if not cvik:
+        return
+
+    posledni_vykon = db.execute(
+        """
+        SELECT ws.weight_kg, ws.reps
+        FROM workout_sets ws
+        JOIN workout_logs wl ON wl.id = ws.workout_log_id
+        WHERE wl.user_id = ?
+          AND wl.status = 'completed'
+          AND ws.exercise_id = ?
+          AND ws.is_completed = 1
+        ORDER BY wl.end_time DESC, ws.set_number DESC
+        LIMIT 1
+        """,
+        (user_id, exercise_id),
+    ).fetchone()
+
+    vaha = float(posledni_vykon["weight_kg"] or 0.0) if posledni_vykon else 0.0
+    pocet = max(1, min(int(sets_count or 3), 10))
+
+    for cislo in range(1, pocet + 1):
+        db.execute(
+            """
+            INSERT INTO workout_sets (workout_log_id, exercise_id, set_number, weight_kg, reps, is_completed)
+            VALUES (?, ?, ?, ?, 0, 0)
+            """,
+            (log_id, exercise_id, cislo, vaha),
+        )
+
+
 def dokonci_trenink(db: sqlite3.Connection, log_id: int, user_id: int, note: str = "") -> Optional[dict]:
-    """Spočítá celkovou tonáž ze splněných sérií, uzavře trénink a přičte +1 denní streak."""
+    """Spočítá celkovou tonáž ze splněných sérií, uzavře trénink a aktualizuje streak."""
     trenink = detail_treninku(db, log_id, user_id)
     if not trenink:
         return None
@@ -247,9 +230,8 @@ def dokonci_trenink(db: sqlite3.Connection, log_id: int, user_id: int, note: str
     ).fetchone()
     celkova_tonaz = round(float(tonaz_radek["tonaz"] or 0), 1)
 
-    nyni_dt = datetime.now(timezone.utc)
-    nyni_str = nyni_dt.strftime("%Y-%m-%d %H:%M:%S")
-    dnes_datum = nyni_dt.strftime("%Y-%m-%d")
+    nyni = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    dnes_datum = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     db.execute(
         """
@@ -260,38 +242,22 @@ def dokonci_trenink(db: sqlite3.Connection, log_id: int, user_id: int, note: str
             note = ?
         WHERE id = ? AND user_id = ?
         """,
-        (nyni_str, celkova_tonaz, note.strip(), log_id, user_id),
+        (nyni, celkova_tonaz, note.strip(), log_id, user_id),
     )
 
     uzivatel = db.execute(
         "SELECT current_streak, last_streak_date FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
-
     if uzivatel and uzivatel.get("last_streak_date") != dnes_datum:
-        novy_streak = int(uzivatel.get("current_streak") or 0) + 1
         db.execute(
-            "UPDATE users SET current_streak = ?, last_streak_date = ? WHERE id = ?",
-            (novy_streak, dnes_datum, user_id),
+            """
+            UPDATE users
+            SET current_streak = current_streak + 1,
+                last_streak_date = ?
+            WHERE id = ?
+            """,
+            (dnes_datum, user_id),
         )
 
     return detail_treninku(db, log_id, user_id)
-
-
-def historie_treninku(db: sqlite3.Connection, user_id: int) -> list[dict]:
-    """Vrátí dokončené tréninky uživatele seřazené od nejnovějšího."""
-    return db.execute(
-        """
-        SELECT wl.id, wl.template_id, wl.start_time, wl.end_time,
-               wl.total_tonnage_kg, wl.note, wl.status,
-               wt.name AS template_name,
-               COUNT(ws.id) AS total_sets
-        FROM workout_logs wl
-        LEFT JOIN workout_templates wt ON wt.id = wl.template_id
-        LEFT JOIN workout_sets ws ON ws.workout_log_id = wl.id AND ws.is_completed = 1
-        WHERE wl.user_id = ? AND wl.status = 'completed'
-        GROUP BY wl.id
-        ORDER BY wl.end_time DESC, wl.id DESC
-        """,
-        (user_id,),
-    ).fetchall()
