@@ -1,7 +1,18 @@
+import re
 import sqlite3
 from datetime import datetime, timezone
 from typing import Optional
 from app.repositories import templates as tpl_repo
+
+
+def _cilovy_pocet_opakovani(target_reps: str) -> int:
+    """Převede řetězec jako '8-12' nebo '10' na cílové číslo opakování (horní hranici)."""
+    if not target_reps:
+        return 10
+    cisla = [int(x) for x in re.findall(r"\d+", str(target_reps))]
+    if not cisla:
+        return 10
+    return max(1, max(cisla))
 
 
 def zaloz_trenink_ze_sablony(
@@ -25,13 +36,14 @@ def zaloz_trenink_ze_sablony(
         for c in cviky:
             pocet_serii = max(1, int(c["target_sets"] or 3))
             vychozi_vaha = float(c.get("target_weight_kg") or 0.0)
+            cil_op = _cilovy_pocet_opakovani(c.get("target_reps") or "8-12")
             for poradi in range(1, pocet_serii + 1):
                 db.execute(
                     """
                     INSERT INTO workout_sets (workout_log_id, exercise_id, set_number, weight_kg, reps, is_completed)
-                    VALUES (?, ?, ?, ?, 0, 0)
+                    VALUES (?, ?, ?, ?, ?, 0)
                     """,
-                    (log_id, c["exercise_id"], poradi, vychozi_vaha),
+                    (log_id, c["exercise_id"], poradi, vychozi_vaha, cil_op),
                 )
 
     return log_id
@@ -41,7 +53,7 @@ def detail_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> Option
     """Načte hlavičku tréninku a ověří, že patří danému uživateli."""
     return db.execute(
         """
-        SELECT wl.*, wt.name AS template_name
+        SELECT wl.*, wt.name AS template_name, COALESCE(wt.rest_seconds, 90) AS rest_seconds
         FROM workout_logs wl
         LEFT JOIN workout_templates wt ON wt.id = wl.template_id
         WHERE wl.id = ? AND wl.user_id = ?
@@ -159,7 +171,7 @@ def pridej_serii_ke_cviku(db: sqlite3.Connection, log_id: int, exercise_id: int,
 
     nove_cislo = (posledni_set["set_number"] if posledni_set else 0) + 1
     vychozi_vaha = float(posledni_set["weight_kg"] or 0.0) if posledni_set else 0.0
-    vychozi_op = int(posledni_set["reps"] or 0) if posledni_set else 0
+    vychozi_op = int(posledni_set["reps"] or 10) if posledni_set else 10
 
     db.execute(
         """
@@ -202,15 +214,16 @@ def pridej_cvik_do_treninku(
     ).fetchone()
 
     vaha = float(posledni_vykon["weight_kg"] or 0.0) if posledni_vykon else 0.0
+    opakovani = int(posledni_vykon["reps"] or 10) if posledni_vykon else 10
     pocet = max(1, min(int(sets_count or 3), 10))
 
     for cislo in range(1, pocet + 1):
         db.execute(
             """
             INSERT INTO workout_sets (workout_log_id, exercise_id, set_number, weight_kg, reps, is_completed)
-            VALUES (?, ?, ?, ?, 0, 0)
+            VALUES (?, ?, ?, ?, ?, 0)
             """,
-            (log_id, exercise_id, cislo, vaha),
+            (log_id, exercise_id, cislo, vaha, opakovani),
         )
 
 
