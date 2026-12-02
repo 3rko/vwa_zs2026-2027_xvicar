@@ -5,6 +5,65 @@ from typing import Iterator
 DB_PATH = Path(__file__).resolve().parent / "repify.db"
 
 
+DETAILNI_POPISKY_CVIKU: dict[str, str] = {
+    "Barbell Bench Press": (
+        "Základní tlakový cvik na prsa, přední ramena a tricepsy. "
+        "Lehni si na lavici, oči měj pod osou, chodidla pevně na zemi a lopatky stáhni k sobě. "
+        "Spouštěj osu kontrolovaně ke spodní části hrudníku (lokty zhruba v úhlu 45° od trupu) a vytlač zpět nahoru."
+    ),
+    "Incline Dumbbell Press": (
+        "Tlak s jednoručkami na šikmé lavici zaměřený na horní část prsních svalů a přední ramena. "
+        "Nastav sklon lavice zhruba na 30–45°, opři hlavu i záda a spouštěj činky vedle hrudníku. "
+        "Nahoře činky netřískni o sebe – udržuj stálé napětí ve svalech a kontroluj pohyb dolů."
+    ),
+    "Barbell Back Squat": (
+        "Komplexní cvik na stehna (kvadricepsy), hýždě a střed těla. "
+        "Osu polož na horní trapézy (nikoli na krk), zpevni břicho a záda. "
+        "S nádechem jdi pánví vzad a dolů – kolena směřují ve směru špiček, paty zůstávají na zemi a trup drží pevný."
+    ),
+    "Romanian Deadlift": (
+        "Cvik zaměřený na zadní stranu stehen (hamstringy), hýždě a vzpřimovače páteře. "
+        "S mírně pokrčenými koleny posouvej pánev vzad a spouštěj osu podél stehen jen tak nízko, dokud udržíš rovná záda. "
+        "Jakmile ucítíš tah v hamstringách, zatni hýždě a vrať se zpět do výchozího postoje."
+    ),
+    "Conventional Deadlift": (
+        "Komplexní silový tah zapojující celá záda, hýždě, stehna i úchop. "
+        "Postav se k ose tak, aby byla nad středem chodidla, uchop ji, srovnej záda do neutrální polohy a zpevni střed těla. "
+        "Zvedej osu plynule zatlačením nohama do země a drž činku co nejblíže u těla až do vzpřímeného postoje."
+    ),
+    "Pull-Ups": (
+        "Cvik s vlastní vahou na široká záda, zadní ramena a bicepsy. "
+        "Uchop hrazdu širším úchopem, ramena stáhni dolů od uší a zpevni střed těla. "
+        "Tahem loktů dolů a lehce vzad se přitáhni bradou nad úroveň hrazdy a kontrolovaně se vrať dolů."
+    ),
+    "Barbell Bent-Over Row": (
+        "Přítahy velké činky v předklonu pro tloušťku zad, mezilopatkové svaly a biceps. "
+        "Předkloň trup zhruba do 45° s rovnými zády a zpevněným břichem. "
+        "Táhni osu směrem k dolní části hrudníku / břichu, lokty veď podél těla a nahoře krátce zatni lopatky."
+    ),
+    "Overhead Barbell Press": (
+        "Silový tlak vestoje na ramena, tricepsy a střed těla. "
+        "Stůj pevně s chodidly na šířku ramen, zatni hýždě i břicho, aby se neprohýbala bedra. "
+        "Vytlač osu nad hlavu (hlavu lehce provlékni vpřed, jakmile osa mine obličej) a vrať ji zpět na klíční kosti."
+    ),
+    "Dumbbell Lateral Raises": (
+        "Izolovaný cvik na střední (boční) hlavu ramen pro jejich optickou šířku. "
+        "Drž jednoručky u boků s mírným pokrčením v loktech a zvedej paže do stran zhruba do výšky ramen. "
+        "Zvedej pohyb vedením loktů nahoru, nešvihni trupem a činky spouštěj pomalu."
+    ),
+    "Barbell Bicep Curl": (
+        "Základní cvik na přední stranu paží (bicepsy). "
+        "Stůj rovně, lokty drž pevně u těla a zvedej osu obloukem nahoru bez houpání trupu. "
+        "Nahoře biceps krátce zatni a osu kontrolovaně spouštěj až do téměř úplného natažení paží."
+    ),
+    "Tricep Cable Pushdown": (
+        "Cvik na horní kladce zaměřený na všechny tři hlavy tricepsu. "
+        "Postav se mírně od kladky, lokty zafixuj u boků a stahuj adaptér dolů, dokud paže nenatáhneš. "
+        "Nepohybuj rameny dopředu ani dozadu – pracuje jen předloktí v loketním kloubu."
+    ),
+}
+
+
 def dict_factory(cursor: sqlite3.Cursor, row: tuple) -> dict:
     """Převede řádek z databáze na slovník {sloupec: hodnota}."""
     nazvy = [col[0] for col in cursor.description]
@@ -45,6 +104,15 @@ def _zajisti_sloupce(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE template_exercises ADD COLUMN target_weight_kg REAL NOT NULL DEFAULT 0")
 
 
+def _dopln_detailni_popisky_cviku(conn: sqlite3.Connection) -> None:
+    """Aktualizuje popisky známých cviků tak, aby byly srozumitelné a podrobné."""
+    for nazev, popis in DETAILNI_POPISKY_CVIKU.items():
+        conn.execute(
+            "UPDATE exercises SET description = ? WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))",
+            (popis, nazev),
+        )
+
+
 def _odstran_duplicitni_cviky(conn: sqlite3.Connection) -> None:
     """Sloučí vazby na nejnižší ID daného cviku a smaže duplicitní záznamy v exercises."""
     duplicity = conn.execute(
@@ -63,7 +131,7 @@ def _odstran_duplicitni_cviky(conn: sqlite3.Connection) -> None:
             "SELECT id FROM exercises WHERE LOWER(TRIM(name)) = ? AND id != ?",
             (klic, hlavni_id),
         ).fetchall()
-        for o in ostatsi if False else ostatni:
+        for o in ostatni:
             duplicitni_id = int(o["id"])
             conn.execute(
                 "UPDATE template_exercises SET exercise_id = ? WHERE exercise_id = ?",
@@ -110,9 +178,10 @@ def _vycisti_a_obnov_systemove_sablony(conn: sqlite3.Connection) -> None:
         ).fetchone()
         if radek:
             return int(radek["id"])
+        popis = DETAILNI_POPISKY_CVIKU.get(nazev, "")
         cur = conn.execute(
-            "INSERT INTO exercises (name, muscle_group, description, is_weighted, equipment_type, is_global) VALUES (?, 'Full Body', '', 1, 'barbell', 1)",
-            (nazev,),
+            "INSERT INTO exercises (name, muscle_group, description, is_weighted, equipment_type, is_global) VALUES (?, 'Full Body', ?, 1, 'barbell', 1)",
+            (nazev, popis),
         )
         return int(cur.lastrowid)
 
@@ -307,22 +376,24 @@ def init_db() -> None:
         pocet_cviku = conn.execute("SELECT COUNT(*) AS cnt FROM exercises").fetchone()["cnt"]
         if pocet_cviku == 0:
             cviky = [
-                ("Barbell Bench Press", "Chest", "Tlak s velkou činkou vleže na rovné lavici.", 1, "barbell", 1),
-                ("Incline Dumbbell Press", "Chest", "Tlak s jednoručkami na šikmé lavici hlavou nahoru.", 1, "dumbbell", 1),
-                ("Barbell Back Squat", "Legs", "Dřep s velkou činkou na zádech.", 1, "barbell", 1),
-                ("Romanian Deadlift", "Legs", "Rumunský mrtvý tah pro hamstringy a hýždě.", 1, "barbell", 1),
-                ("Conventional Deadlift", "Back", "Klasický mrtvý tah ze země.", 1, "barbell", 1),
-                ("Pull-Ups", "Back", "Shyby nadhmatem na hrazdě.", 0, "bodyweight", 1),
-                ("Barbell Bent-Over Row", "Back", "Přítahy velké činky v předklonu.", 1, "barbell", 1),
-                ("Overhead Barbell Press", "Shoulders", "Tlaky s velkou činkou vestoje nad hlavu.", 1, "barbell", 1),
-                ("Dumbbell Lateral Raises", "Shoulders", "Upažování s jednoručkami vestoje.", 1, "dumbbell", 1),
-                ("Barbell Bicep Curl", "Arms", "Bicepsový zdvih s velkou činkou vestoje.", 1, "barbell", 1),
-                ("Tricep Cable Pushdown", "Arms", "Stahování horní kladky na triceps.", 1, "dumbbell", 1),
+                ("Barbell Bench Press", "Chest", DETAILNI_POPISKY_CVIKU["Barbell Bench Press"], 1, "barbell", 1),
+                ("Incline Dumbbell Press", "Chest", DETAILNI_POPISKY_CVIKU["Incline Dumbbell Press"], 1, "dumbbell", 1),
+                ("Barbell Back Squat", "Legs", DETAILNI_POPISKY_CVIKU["Barbell Back Squat"], 1, "barbell", 1),
+                ("Romanian Deadlift", "Legs", DETAILNI_POPISKY_CVIKU["Romanian Deadlift"], 1, "barbell", 1),
+                ("Conventional Deadlift", "Back", DETAILNI_POPISKY_CVIKU["Conventional Deadlift"], 1, "barbell", 1),
+                ("Pull-Ups", "Back", DETAILNI_POPISKY_CVIKU["Pull-Ups"], 0, "bodyweight", 1),
+                ("Barbell Bent-Over Row", "Back", DETAILNI_POPISKY_CVIKU["Barbell Bent-Over Row"], 1, "barbell", 1),
+                ("Overhead Barbell Press", "Shoulders", DETAILNI_POPISKY_CVIKU["Overhead Barbell Press"], 1, "barbell", 1),
+                ("Dumbbell Lateral Raises", "Shoulders", DETAILNI_POPISKY_CVIKU["Dumbbell Lateral Raises"], 1, "dumbbell", 1),
+                ("Barbell Bicep Curl", "Arms", DETAILNI_POPISKY_CVIKU["Barbell Bicep Curl"], 1, "barbell", 1),
+                ("Tricep Cable Pushdown", "Arms", DETAILNI_POPISKY_CVIKU["Tricep Cable Pushdown"], 1, "dumbbell", 1),
             ]
             conn.executemany(
                 "INSERT INTO exercises (name, muscle_group, description, is_weighted, equipment_type, is_global) VALUES (?, ?, ?, ?, ?, ?)",
                 cviky,
             )
+        else:
+            _dopln_detailni_popisky_cviku(conn)
 
         _vycisti_a_obnov_systemove_sablony(conn)
 
