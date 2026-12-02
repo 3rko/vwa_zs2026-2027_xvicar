@@ -45,9 +45,42 @@ def _zajisti_sloupce(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE template_exercises ADD COLUMN target_weight_kg REAL NOT NULL DEFAULT 0")
 
 
+def _odstran_duplicitni_cviky(conn: sqlite3.Connection) -> None:
+    """Sloučí vazby na nejnižší ID daného cviku a smaže duplicitní záznamy v exercises."""
+    duplicity = conn.execute(
+        """
+        SELECT LOWER(TRIM(name)) AS klic, MIN(id) AS hlavni_id
+        FROM exercises
+        GROUP BY LOWER(TRIM(name))
+        HAVING COUNT(*) > 1
+        """
+    ).fetchall()
+
+    for d in duplicity:
+        hlavni_id = int(d["hlavni_id"])
+        klic = d["klic"]
+        ostatni = conn.execute(
+            "SELECT id FROM exercises WHERE LOWER(TRIM(name)) = ? AND id != ?",
+            (klic, hlavni_id),
+        ).fetchall()
+        for o in ostatsi if False else ostatni:
+            duplicitni_id = int(o["id"])
+            conn.execute(
+                "UPDATE template_exercises SET exercise_id = ? WHERE exercise_id = ?",
+                (hlavni_id, duplicitni_id),
+            )
+            conn.execute(
+                "UPDATE workout_sets SET exercise_id = ? WHERE exercise_id = ?",
+                (hlavni_id, duplicitni_id),
+            )
+            conn.execute(
+                "DELETE FROM exercises WHERE id = ?",
+                (duplicitni_id,),
+            )
+
+
 def _vycisti_a_obnov_systemove_sablony(conn: sqlite3.Connection) -> None:
     """Odstraní rozbité/duplicitní systémové šablony a naplní čisté šablony s nenulovými váhami."""
-    # Smažeme systémové šablony, které mají duplicitní cviky nebo položky s nulovou váhou
     rozbite = conn.execute(
         """
         SELECT wt.id
@@ -71,7 +104,10 @@ def _vycisti_a_obnov_systemove_sablony(conn: sqlite3.Connection) -> None:
         conn.execute("DELETE FROM workout_templates WHERE id = ?", (r["id"],))
 
     def _id_cviku(nazev: str) -> int:
-        radek = conn.execute("SELECT id FROM exercises WHERE name = ? LIMIT 1", (nazev,)).fetchone()
+        radek = conn.execute(
+            "SELECT id FROM exercises WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) ORDER BY id ASC LIMIT 1",
+            (nazev,),
+        ).fetchone()
         if radek:
             return int(radek["id"])
         cur = conn.execute(
@@ -161,7 +197,7 @@ def _vycisti_a_obnov_systemove_sablony(conn: sqlite3.Connection) -> None:
 
 
 def init_db() -> None:
-    """Vytvoří tabulky, doplní nové sloupce a vloží výchozí data (seed)."""
+    """Vytvoří tabulky, doplní nové sloupce, odstraní duplicity a vloží výchozí data."""
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = dict_factory
     conn.execute("PRAGMA foreign_keys = ON")
@@ -263,6 +299,7 @@ def init_db() -> None:
         )
 
         _zajisti_sloupce(conn)
+        _odstran_duplicitni_cviky(conn)
 
         conn.execute("INSERT OR IGNORE INTO roles (code, name) VALUES (?, ?)", ("athlete", "Sportovec"))
         conn.execute("INSERT OR IGNORE INTO roles (code, name) VALUES (?, ?)", ("admin", "Administrátor"))
