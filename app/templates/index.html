@@ -3,6 +3,95 @@
 {% block titulek %}Repify – Moderní tréninkový deník{% endblock %}
 
 {% block obsah %}
+<style>
+@media (max-width: 768px) {
+    .home-hero {
+        padding: 18px 14px;
+        gap: 18px;
+    }
+
+    .home-titulek {
+        font-size: 1.55rem;
+        line-height: 1.22;
+    }
+
+    .home-perex {
+        font-size: 0.95rem;
+    }
+
+    .home-cta-rada {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .home-cta-rada .home-btn-hlavni:first-child {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .home-cta-rada .home-btn-hlavni {
+        width: 100%;
+        padding: 10px 10px;
+        font-size: 0.88rem;
+        text-align: center;
+    }
+
+    .home-mini-staty {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        padding-top: 12px;
+        border-top: 1px solid #E2E8F0;
+    }
+
+    .home-mini-staty > div {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 8px 6px;
+        text-align: center;
+    }
+
+    .home-mini-staty strong {
+        display: block;
+        font-size: 0.9rem;
+        color: var(--tmava);
+    }
+
+    .home-mini-staty span {
+        display: block;
+        font-size: 0.72rem;
+        line-height: 1.25;
+        margin-top: 2px;
+    }
+
+    .home-mockup-karta {
+        padding: 14px;
+    }
+
+    .home-mockup-top {
+        gap: 6px;
+    }
+
+    .home-mockup-pilulka {
+        font-size: 0.74rem;
+        padding: 4px 8px;
+    }
+
+    .home-mockup-cvik h3 {
+        font-size: 1.2rem;
+        margin: 4px 0;
+    }
+
+    .home-kroky-box {
+        padding: 16px 14px;
+        gap: 14px;
+    }
+}
+</style>
+
 <!-- HERO SEKCE: LEVÁ TEXTOVÁ ČÁST + PRAVÝ NÁHLED MOBILNÍ KARTY -->
 <section class="home-hero">
     <div class="home-hero-levy">
