@@ -306,6 +306,160 @@
     color: #FFFFFF;
 }
 
+/* PC / ŠIROKÝ DISPLEJ: ČISTÝ DVOUSLOUPCOVÝ PANEL BEZ VĚTŠÍHO RÁMU */
+@media (min-width: 769px) {
+    .mobil-scena {
+        padding: 20px 0 32px;
+    }
+
+    .mobil-displej {
+        width: min(100%, 920px);
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        gap: 14px;
+        box-shadow: none;
+    }
+
+    .mobil-horni-bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+    }
+
+    .mobil-trenink-pilulka {
+        padding: 11px 16px;
+        border-radius: 14px;
+        box-shadow: 0 6px 18px rgba(11, 60, 93, 0.14);
+    }
+
+    .mobil-trenink-nazev {
+        font-size: 1rem;
+    }
+
+    .mobil-obsah {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 22px;
+        padding: 20px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
+    }
+
+    .mobil-cvik-hlavicka {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #E2E8F0;
+    }
+
+    .mobil-cvik-titulek {
+        font-size: 1.5rem;
+    }
+
+    .mobil-kicker {
+        font-size: 0.8rem;
+    }
+
+    .mobil-popis-karta {
+        grid-column: 1;
+        padding: 14px 16px;
+        gap: 8px;
+    }
+
+    .mobil-popis-scroll {
+        max-height: 155px;
+    }
+
+    .mobil-popis-karta p {
+        font-size: 0.94rem;
+        line-height: 1.48;
+    }
+
+    .mobil-popis-karta small {
+        font-size: 0.85rem;
+    }
+
+    .mobil-krokovace-dvojice,
+    .mobil-sety-lista,
+    .mobil-akce-dvojice {
+        grid-column: 2;
+    }
+
+    .mobil-kotouce-lista {
+        grid-column: 1;
+        padding: 10px 14px;
+        font-size: 0.9rem;
+    }
+
+    .mobil-krokovace-dvojice {
+        gap: 10px;
+    }
+
+    .mobil-krokovac-karta {
+        padding: 12px 10px;
+        gap: 6px;
+    }
+
+    .mobil-krok-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 1.1rem;
+    }
+
+    .mobil-krok-input {
+        font-size: 1rem;
+        padding: 6px 4px;
+    }
+
+    .mobil-krokovac-popisek {
+        font-size: 0.82rem;
+    }
+
+    .mobil-sety-lista {
+        padding: 10px 14px;
+    }
+
+    .mobil-sety-text {
+        font-size: 0.95rem;
+    }
+
+    .mobil-pridat-btn {
+        padding: 6px 13px;
+        font-size: 0.85rem;
+    }
+
+    .mobil-akce-dvojice {
+        gap: 10px;
+    }
+
+    .mobil-btn-zpet,
+    .mobil-btn-dalsi {
+        min-height: 42px;
+        font-size: 0.95rem;
+    }
+
+    .mobil-spodni-bar {
+        gap: 12px;
+        padding-top: 10px;
+        border-top: 0;
+    }
+
+    .mobil-dok-btn {
+        min-height: 42px;
+        font-size: 0.92rem;
+    }
+}
+
+/* MOBIL: ZACHOVÁNO PŘESNĚ TAK, JAK JE */
 @media (max-width: 768px) {
     html,
     body {
