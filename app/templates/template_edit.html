@@ -17,6 +17,130 @@
         display: block;
     }
 
+    .te-custom-dropdown {
+        position: relative;
+        margin-bottom: 12px;
+    }
+
+    .te-custom-trigger {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: linear-gradient(135deg, var(--tmava), var(--tmava-hover));
+        color: #FFFFFF;
+        border: 1px solid rgba(11, 60, 93, 0.25);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(11, 60, 93, 0.16);
+    }
+
+    .te-custom-trigger-hlavni {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .te-custom-poradi {
+        background: rgba(255, 255, 255, 0.18);
+        color: #FFFFFF;
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+
+    .te-custom-nazev {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .te-custom-sipka {
+        font-size: 0.8rem;
+        transition: transform 0.18s ease;
+        flex-shrink: 0;
+    }
+
+    .te-custom-dropdown.is-open .te-custom-sipka {
+        transform: rotate(180deg);
+    }
+
+    .te-custom-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        z-index: 40;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 12px;
+        padding: 6px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+        max-height: 280px;
+        overflow-y: auto;
+    }
+
+    .te-custom-dropdown.is-open .te-custom-menu {
+        display: block;
+    }
+
+    .te-custom-option {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: transparent;
+        color: var(--text);
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 10px;
+        font-size: 0.9rem;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .te-custom-option:hover,
+    .te-custom-option.is-active {
+        background: #F0F9FF;
+        color: var(--tmava);
+        font-weight: 700;
+    }
+
+    .te-custom-option-levy {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .te-custom-option-badge {
+        background: #E0F2FE;
+        color: var(--tmava);
+        border-radius: 999px;
+        padding: 2px 7px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .te-custom-option-partie {
+        font-size: 0.78rem;
+        color: var(--tlumeny);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
     .te-mobil-karta {
         margin-top: 10px;
         background: #F8FAFC;
@@ -207,15 +331,36 @@
                 </table>
             </div>
 
-            <!-- MOBIL: ROLOVACÍ NABÍDKA CVIKU + ROZBALENÍ ÚPRAVY VÁHY, OPAKOVÁNÍ A SÉRIÍ -->
+            <!-- MOBIL: CUSTOM ROZBALOVACÍ NABÍDKA CVIKU + ROZBALENÍ ÚPRAVY VÁHY, OPAKOVÁNÍ A SÉRIÍ -->
             <div class="te-mobil-obal">
-                <div class="pole">
-                    <label for="te-mobil-select">Vyber cvik k úpravě</label>
-                    <select id="te-mobil-select">
+                <label class="inline-label" for="te-custom-trigger-btn"><strong>Vyber cvik k úpravě</strong></label>
+                <div class="te-custom-dropdown" id="te-custom-dropdown">
+                    <button type="button"
+                            class="te-custom-trigger"
+                            id="te-custom-trigger-btn"
+                            aria-expanded="false">
+                        <span class="te-custom-trigger-hlavni">
+                            <span class="te-custom-poradi" id="te-trigger-poradi">#1</span>
+                            <span class="te-custom-nazev" id="te-trigger-nazev">{{ cviky_v_planu[0].name }} ({{ cviky_v_planu[0].muscle_group }})</span>
+                        </span>
+                        <span class="te-custom-sipka" aria-hidden="true">&#9660;</span>
+                    </button>
+
+                    <div class="te-custom-menu" role="listbox">
                         {% for polozka in cviky_v_planu %}
-                            <option value="{{ loop.index0 }}">#{{ loop.index }} &ndash; {{ polozka.name }} ({{ polozka.muscle_group }})</option>
+                            <button type="button"
+                                    class="te-custom-option {% if loop.first %}is-active{% endif %}"
+                                    data-te-option="{{ loop.index0 }}"
+                                    data-te-poradi="#{{ loop.index }}"
+                                    data-te-label="{{ polozka.name }} ({{ polozka.muscle_group }})">
+                                <span class="te-custom-option-levy">
+                                    <span class="te-custom-option-badge">#{{ loop.index }}</span>
+                                    <span>{{ polozka.name }}</span>
+                                </span>
+                                <span class="te-custom-option-partie">{{ polozka.muscle_group }}</span>
+                            </button>
                         {% endfor %}
-                    </select>
+                    </div>
                 </div>
 
                 {% for polozka in cviky_v_planu %}
@@ -397,17 +542,49 @@
 <script>
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("form-hromadne-cviky");
-    const select = document.getElementById("te-mobil-select");
+    const dropdown = document.getElementById("te-custom-dropdown");
+    const triggerBtn = document.getElementById("te-custom-trigger-btn");
+    const triggerPoradi = document.getElementById("te-trigger-poradi");
+    const triggerNazev = document.getElementById("te-trigger-nazev");
+    const options = document.querySelectorAll("[data-te-option]");
     const panels = document.querySelectorAll("[data-te-panel]");
 
-    if (select && panels.length > 0) {
-        const showPanel = (val) => {
-            panels.forEach((p) => {
-                p.classList.toggle("skryto", p.getAttribute("data-te-panel") !== String(val));
+    const selectExercise = (idxStr) => {
+        const targetVal = String(idxStr);
+        options.forEach((opt) => {
+            const active = opt.getAttribute("data-te-option") === targetVal;
+            opt.classList.toggle("is-active", active);
+            if (active) {
+                if (triggerPoradi) triggerPoradi.textContent = opt.getAttribute("data-te-poradi") || "";
+                if (triggerNazev) triggerNazev.textContent = opt.getAttribute("data-te-label") || "";
+            }
+        });
+        panels.forEach((p) => {
+            p.classList.toggle("skryto", p.getAttribute("data-te-panel") !== targetVal);
+        });
+    };
+
+    if (dropdown && triggerBtn) {
+        triggerBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = dropdown.classList.toggle("is-open");
+            triggerBtn.setAttribute("aria-expanded", String(isOpen));
+        });
+
+        options.forEach((opt) => {
+            opt.addEventListener("click", () => {
+                selectExercise(opt.getAttribute("data-te-option"));
+                dropdown.classList.remove("is-open");
+                triggerBtn.setAttribute("aria-expanded", "false");
             });
-        };
-        select.addEventListener("change", () => showPanel(select.value));
-        showPanel(select.value);
+        });
+
+        document.addEventListener("click", (e) => {
+            if (!dropdown.contains(e.target)) {
+                dropdown.classList.remove("is-open");
+                triggerBtn.setAttribute("aria-expanded", "false");
+            }
+        });
     }
 
     if (!form) return;
