@@ -84,6 +84,136 @@
                 padding-top: 4px;
             }
         }
+
+        /* Jednotné custom rozbalovací nabídky napříč aplikací */
+        .repify-native-select-hidden {
+            position: absolute !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            width: 1px !important;
+            height: 1px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .repify-select-wrap {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+            z-index: 5;
+        }
+
+        td .repify-select-wrap,
+        form .repify-select-wrap.is-compact {
+            width: auto;
+            min-width: 112px;
+            vertical-align: middle;
+        }
+
+        .repify-select-wrap.is-open {
+            z-index: 250;
+        }
+
+        .repify-has-open-select {
+            overflow: visible !important;
+            position: relative;
+            z-index: 200;
+        }
+
+        button.repify-select-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: linear-gradient(135deg, #0B3C5D, #07283E);
+            color: #FFFFFF;
+            border: 1px solid #0B3C5D;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(11, 60, 93, 0.14);
+        }
+
+        .pole button.repify-select-trigger {
+            padding: 10px 14px;
+            font-size: 0.94rem;
+        }
+
+        button.repify-select-trigger:hover,
+        button.repify-select-trigger:focus {
+            background: linear-gradient(135deg, #09314C, #051E30);
+            color: #FFFFFF;
+        }
+
+        .repify-select-value {
+            color: #FFFFFF;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .repify-select-arrow {
+            color: #FFFFFF;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+            transition: transform 0.18s ease;
+        }
+
+        .repify-select-wrap.is-open .repify-select-arrow {
+            transform: rotate(180deg);
+        }
+
+        .repify-select-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            max-width: 260px;
+            z-index: 300;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .repify-select-wrap.is-open .repify-select-menu {
+            display: block;
+        }
+
+        button.repify-select-option {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #FFFFFF;
+            color: #0F172A;
+            border: 0;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.88rem;
+            text-align: left;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        button.repify-select-option:hover,
+        button.repify-select-option.is-active {
+            background: #F0F9FF;
+            color: #0B3C5D;
+            font-weight: 700;
+        }
     </style>
 </head>
 <body>
@@ -145,20 +275,113 @@
     document.addEventListener("DOMContentLoaded", () => {
         const btn = document.getElementById("repify-menu-btn");
         const panel = document.getElementById("repify-menu-panel");
-        if (!btn || !panel) return;
+        if (btn && panel) {
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const isOpen = panel.classList.toggle("is-open");
+                btn.setAttribute("aria-expanded", String(isOpen));
+            });
 
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isOpen = panel.classList.toggle("is-open");
-            btn.setAttribute("aria-expanded", String(isOpen));
-        });
+            document.addEventListener("click", (e) => {
+                if (!panel.contains(e.target) && !btn.contains(e.target)) {
+                    panel.classList.remove("is-open");
+                    btn.setAttribute("aria-expanded", "false");
+                }
+            });
+        }
 
-        document.addEventListener("click", (e) => {
-            if (!panel.contains(e.target) && !btn.contains(e.target)) {
-                panel.classList.remove("is-open");
-                btn.setAttribute("aria-expanded", "false");
+        const allWraps = [];
+        const closeAllSelects = () => {
+            allWraps.forEach((wrap) => {
+                wrap.classList.remove("is-open");
+                const t = wrap.querySelector(".repify-select-trigger");
+                if (t) t.setAttribute("aria-expanded", "false");
+                const ancestor = wrap.closest(".tabulka-obal, tr, td, .karta");
+                if (ancestor) ancestor.classList.remove("repify-has-open-select");
+            });
+        };
+
+        document.querySelectorAll("select").forEach((sel) => {
+            if (sel.id === "te-mobil-select") return;
+            if (sel.dataset.repifyStyled === "1") return;
+            sel.dataset.repifyStyled = "1";
+
+            const wrap = document.createElement("div");
+            wrap.className = "repify-select-wrap";
+            if (sel.closest("td")) {
+                wrap.classList.add("is-compact");
             }
+
+            const trigger = document.createElement("button");
+            trigger.type = "button";
+            trigger.className = "repify-select-trigger";
+            trigger.setAttribute("aria-expanded", "false");
+
+            const valSpan = document.createElement("span");
+            valSpan.className = "repify-select-value";
+
+            const arrowSpan = document.createElement("span");
+            arrowSpan.className = "repify-select-arrow";
+            arrowSpan.setAttribute("aria-hidden", "true");
+            arrowSpan.innerHTML = "&#9660;";
+
+            trigger.appendChild(valSpan);
+            trigger.appendChild(arrowSpan);
+
+            const menu = document.createElement("div");
+            menu.className = "repify-select-menu";
+            menu.setAttribute("role", "listbox");
+
+            const syncFromSelect = () => {
+                const selectedOpt = sel.options[sel.selectedIndex] || sel.options[0];
+                valSpan.textContent = selectedOpt ? selectedOpt.textContent.trim() : "";
+                menu.querySelectorAll(".repify-select-option").forEach((optBtn, idx) => {
+                    optBtn.classList.toggle("is-active", idx === sel.selectedIndex);
+                });
+            };
+
+            Array.from(sel.options).forEach((opt, idx) => {
+                const optBtn = document.createElement("button");
+                optBtn.type = "button";
+                optBtn.className = "repify-select-option";
+                optBtn.textContent = opt.textContent.trim();
+                optBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    sel.selectedIndex = idx;
+                    sel.dispatchEvent(new Event("change", { bubbles: true }));
+                    syncFromSelect();
+                    closeAllSelects();
+                });
+                menu.appendChild(optBtn);
+            });
+
+            trigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const willOpen = !wrap.classList.contains("is-open");
+                closeAllSelects();
+                if (willOpen) {
+                    wrap.classList.add("is-open");
+                    trigger.setAttribute("aria-expanded", "true");
+                    const tableWrap = wrap.closest(".tabulka-obal");
+                    const row = wrap.closest("tr");
+                    const cell = wrap.closest("td");
+                    if (tableWrap) tableWrap.classList.add("repify-has-open-select");
+                    if (row) row.classList.add("repify-has-open-select");
+                    if (cell) cell.classList.add("repify-has-open-select");
+                }
+            });
+
+            sel.addEventListener("change", syncFromSelect);
+            syncFromSelect();
+
+            sel.classList.add("repify-native-select-hidden");
+            sel.parentNode.insertBefore(wrap, sel.nextSibling);
+            wrap.appendChild(trigger);
+            wrap.appendChild(menu);
+            allWraps.push(wrap);
         });
+
+        document.addEventListener("click", closeAllSelects);
     });
     </script>
 </body>
