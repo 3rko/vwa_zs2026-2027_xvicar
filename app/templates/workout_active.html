@@ -13,11 +13,12 @@
 
 .mobil-scena {
     width: 100%;
-    padding: 4px 0 16px;
+    padding: 0;
+    margin: 0;
 }
 
 .mobil-displej {
-    width: min(100%, 440px);
+    width: min(100%, 460px);
     margin: 0 auto;
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
@@ -25,15 +26,14 @@
     padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-    overflow: hidden;
 }
 
 .mobil-horni-bar {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     width: 100%;
 }
 
@@ -45,7 +45,7 @@
     background: linear-gradient(135deg, #0B3C5D, #07283E);
     color: #FFFFFF;
     border-radius: 14px;
-    padding: 9px 14px;
+    padding: 8px 14px;
     width: 100%;
 }
 
@@ -68,7 +68,7 @@
 .mobil-obsah {
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
     width: 100%;
 }
 
@@ -80,13 +80,13 @@
 
 .mobil-cvik-titulek {
     margin: 0;
-    font-size: 1.22rem;
+    font-size: 1.2rem;
     line-height: 1.15;
     color: #0F172A;
 }
 
 .mobil-kicker {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -96,29 +96,30 @@
 .mobil-popis-karta {
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
-    border-radius: 14px;
-    padding: 8px 11px;
+    border-radius: 13px;
+    padding: 7px 10px;
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
 .mobil-popis-scroll {
-    max-height: 62px;
+    max-height: 54px;
     overflow-y: auto;
     overscroll-behavior: contain;
+    touch-action: pan-y;
     padding-right: 4px;
 }
 
 .mobil-popis-karta p {
     margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.35;
+    font-size: 0.84rem;
+    line-height: 1.32;
     color: #334155;
 }
 
 .mobil-popis-karta small {
-    font-size: 0.78rem;
+    font-size: 0.77rem;
     color: #475569;
     flex-shrink: 0;
 }
@@ -134,7 +135,7 @@
 .mobil-krokovac-karta {
     background: #E0F2FE;
     border: 1px solid #BAE6FD;
-    border-radius: 14px;
+    border-radius: 13px;
     padding: 7px 6px;
     display: flex;
     flex-direction: column;
@@ -148,7 +149,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 3px;
+    gap: 4px;
     width: 100%;
     min-width: 0;
 }
@@ -173,8 +174,8 @@
     min-width: 0;
     text-align: center;
     font-weight: 800;
-    font-size: 0.82rem;
-    padding: 4px 1px;
+    font-size: 0.84rem;
+    padding: 4px 2px;
     border: 1px solid #7DD3FC;
     border-radius: 8px;
     background: #FFFFFF;
@@ -182,7 +183,7 @@
 }
 
 .mobil-krokovac-popisek {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 700;
     color: #0F172A;
 }
@@ -206,6 +207,11 @@
 
 .mobil-bez-okraje {
     margin: 0;
+    width: 100%;
+}
+
+.mobil-sety-lista .mobil-bez-okraje {
+    width: auto;
 }
 
 .mobil-pridat-btn {
@@ -227,7 +233,7 @@
     border-radius: 12px;
     padding: 7px 10px;
     font-size: 0.82rem;
-    line-height: 1.3;
+    line-height: 1.25;
     font-weight: 700;
     text-align: center;
     width: 100%;
@@ -243,12 +249,16 @@
 .mobil-btn-zpet,
 .mobil-btn-dalsi {
     width: 100%;
-    padding: 9px 10px;
-    border-radius: 12px;
-    font-size: 0.9rem;
+    min-height: 38px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    font-size: 0.92rem;
     font-weight: 700;
     cursor: pointer;
     border: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .mobil-btn-zpet {
@@ -265,24 +275,29 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    padding-top: 7px;
+    padding-top: 6px;
     border-top: 1px solid #E2E8F0;
     width: 100%;
 }
 
 .mobil-dok-btn {
     width: 100%;
-    padding: 9px 10px;
-    border-radius: 12px;
-    font-size: 0.86rem;
+    min-height: 38px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    font-size: 0.88rem;
     font-weight: 700;
     cursor: pointer;
     border: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
 }
 
 .mobil-dok-pozastavit,
 .mobil-dok-preskocit {
-    background: #E2E8F0;
+    background: #CBD5E1;
     color: #0F172A;
 }
 
@@ -294,12 +309,16 @@
 @media (max-width: 768px) {
     html,
     body {
-        overflow-x: hidden;
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
     }
 
     main {
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
     }
 
     footer {
@@ -307,19 +326,23 @@
     }
 
     .mobil-scena {
+        width: 100%;
         min-height: calc(100dvh - 56px);
+        margin-top: 0;
+        padding: 0 0 64px;
         display: flex;
         flex-direction: column;
-        padding: 3px 0 84px;
+        touch-action: none;
     }
 
     .mobil-displej {
         width: 100%;
+        max-width: 100%;
         flex: 1;
         border: 0;
         border-radius: 0;
         box-shadow: none;
-        padding: 7px 10px;
+        padding: 7px 10px 8px;
         gap: 6px;
     }
 }
