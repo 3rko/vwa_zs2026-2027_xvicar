@@ -19,25 +19,32 @@
 
     .te-custom-dropdown {
         position: relative;
+        margin-top: 6px;
         margin-bottom: 12px;
     }
 
-    .te-custom-trigger {
+    button.te-custom-trigger {
         width: 100%;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        background: linear-gradient(135deg, var(--tmava), var(--tmava-hover));
+        background: linear-gradient(135deg, #0B3C5D, #07283E);
         color: #FFFFFF;
-        border: 1px solid rgba(11, 60, 93, 0.25);
+        border: 1px solid #0B3C5D;
         border-radius: 12px;
         padding: 12px 14px;
         font-size: 0.95rem;
         font-weight: 700;
         text-align: left;
         cursor: pointer;
-        box-shadow: 0 4px 12px rgba(11, 60, 93, 0.16);
+        box-shadow: 0 4px 12px rgba(11, 60, 93, 0.18);
+    }
+
+    button.te-custom-trigger:hover,
+    button.te-custom-trigger:focus {
+        background: linear-gradient(135deg, #09314C, #051E30);
+        color: #FFFFFF;
     }
 
     .te-custom-trigger-hlavni {
@@ -46,10 +53,11 @@
         gap: 8px;
         min-width: 0;
         flex: 1;
+        color: #FFFFFF;
     }
 
     .te-custom-poradi {
-        background: rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.22);
         color: #FFFFFF;
         border-radius: 999px;
         padding: 2px 8px;
@@ -59,13 +67,15 @@
     }
 
     .te-custom-nazev {
+        color: #FFFFFF;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
     .te-custom-sipka {
-        font-size: 0.8rem;
+        color: #FFFFFF;
+        font-size: 0.82rem;
         transition: transform 0.18s ease;
         flex-shrink: 0;
     }
@@ -94,14 +104,14 @@
         display: block;
     }
 
-    .te-custom-option {
+    button.te-custom-option {
         width: 100%;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        background: transparent;
-        color: var(--text);
+        background: #FFFFFF;
+        color: #0F172A;
         border: 0;
         border-radius: 8px;
         padding: 10px 10px;
@@ -110,10 +120,10 @@
         cursor: pointer;
     }
 
-    .te-custom-option:hover,
-    .te-custom-option.is-active {
+    button.te-custom-option:hover,
+    button.te-custom-option.is-active {
         background: #F0F9FF;
-        color: var(--tmava);
+        color: #0B3C5D;
         font-weight: 700;
     }
 
@@ -126,7 +136,7 @@
 
     .te-custom-option-badge {
         background: #E0F2FE;
-        color: var(--tmava);
+        color: #0B3C5D;
         border-radius: 999px;
         padding: 2px 7px;
         font-size: 0.74rem;
@@ -136,7 +146,7 @@
 
     .te-custom-option-partie {
         font-size: 0.78rem;
-        color: var(--tlumeny);
+        color: #475569;
         white-space: nowrap;
         flex-shrink: 0;
     }
@@ -555,7 +565,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const active = opt.getAttribute("data-te-option") === targetVal;
             opt.classList.toggle("is-active", active);
             if (active) {
-                if (triggerPoradi) triggerPoradi.textContent = opt.getAttribute("data-te-poradi") || "";
+                if (triggerPoradi) triggerPoradi.textContent = opt.getAttribute("data-te-poradi") || "#1";
                 if (triggerNazev) triggerNazev.textContent = opt.getAttribute("data-te-label") || "";
             }
         });
@@ -563,6 +573,10 @@ document.addEventListener("DOMContentLoaded", () => {
             p.classList.toggle("skryto", p.getAttribute("data-te-panel") !== targetVal);
         });
     };
+
+    if (options.length > 0) {
+        selectExercise(options[0].getAttribute("data-te-option") || "0");
+    }
 
     if (dropdown && triggerBtn) {
         triggerBtn.addEventListener("click", (e) => {
