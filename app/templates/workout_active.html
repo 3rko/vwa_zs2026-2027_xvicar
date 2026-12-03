@@ -93,6 +93,10 @@
     color: #0284C7;
 }
 
+.mobil-serie-tecky {
+    display: none;
+}
+
 .mobil-popis-karta {
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
@@ -306,125 +310,185 @@
     color: #FFFFFF;
 }
 
-/* PC / ŠIROKÝ DISPLEJ: ČISTÝ DVOUSLOUPCOVÝ PANEL BEZ VĚTŠÍHO RÁMU */
+/* PC / ŠIROKÝ DISPLEJ: VÝRAZNĚJŠÍ, ÚTULNÝ PANEL BEZ VELKÉHO BÍLÉHO RÁMU */
 @media (min-width: 769px) {
+    main {
+        background: transparent !important;
+        box-shadow: none !important;
+        border: 0 !important;
+    }
+
     .mobil-scena {
-        padding: 20px 0 32px;
+        padding: 24px 0 36px;
     }
 
     .mobil-displej {
-        width: min(100%, 920px);
-        background: transparent;
-        border: 0;
-        border-radius: 0;
-        padding: 0;
+        width: min(100%, 900px);
+        background: #F8FAFC;
+        border: 1px solid #CBD5E1;
+        border-radius: 24px;
+        padding: 20px 24px;
         gap: 14px;
-        box-shadow: none;
+        box-shadow: 0 16px 34px rgba(11, 60, 93, 0.12);
     }
 
     .mobil-horni-bar {
         display: grid;
-        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
         align-items: center;
         gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #CBD5E1;
     }
 
     .mobil-trenink-pilulka {
-        padding: 11px 16px;
-        border-radius: 14px;
-        box-shadow: 0 6px 18px rgba(11, 60, 93, 0.14);
+        padding: 10px 16px;
+        border-radius: 13px;
+        background: linear-gradient(135deg, #0B3C5D, #0284C7);
     }
 
     .mobil-trenink-nazev {
-        font-size: 1rem;
+        font-size: 0.98rem;
     }
 
     .mobil-obsah {
         display: grid;
         grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-        gap: 16px;
-        align-items: start;
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 22px;
-        padding: 20px;
-        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
+        grid-template-rows: auto 1fr auto;
+        gap: 12px 18px;
+        align-items: stretch;
     }
 
     .mobil-cvik-hlavicka {
         grid-column: 1 / -1;
+        grid-row: 1;
         flex-direction: row;
-        align-items: baseline;
+        align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding-bottom: 10px;
-        border-bottom: 1px solid #E2E8F0;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        padding: 12px 16px;
     }
 
     .mobil-cvik-titulek {
-        font-size: 1.5rem;
+        font-size: 1.45rem;
+        color: #0B3C5D;
     }
 
     .mobil-kicker {
         font-size: 0.8rem;
+        background: #E0F2FE;
+        color: #0369A1;
+        padding: 5px 10px;
+        border-radius: 999px;
+    }
+
+    .mobil-serie-tecky {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .mobil-serie-tecka {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: #CBD5E1;
+    }
+
+    .mobil-serie-tecka.hotovo {
+        background: #0284C7;
+    }
+
+    .mobil-serie-tecka.aktualni {
+        background: #0B3C5D;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
     }
 
     .mobil-popis-karta {
         grid-column: 1;
+        grid-row: 2;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 16px;
         padding: 14px 16px;
-        gap: 8px;
+        gap: 10px;
+        justify-content: space-between;
     }
 
     .mobil-popis-scroll {
-        max-height: 155px;
+        max-height: 145px;
     }
 
     .mobil-popis-karta p {
         font-size: 0.94rem;
-        line-height: 1.48;
+        line-height: 1.5;
+        color: #1E293B;
     }
 
     .mobil-popis-karta small {
         font-size: 0.85rem;
-    }
-
-    .mobil-krokovace-dvojice,
-    .mobil-sety-lista,
-    .mobil-akce-dvojice {
-        grid-column: 2;
+        padding-top: 8px;
+        border-top: 1px solid #F1F5F9;
+        color: #0F172A;
     }
 
     .mobil-kotouce-lista {
         grid-column: 1;
+        grid-row: 3;
+        background: #BBF7D0;
+        border: 1px solid #4ADE80;
+        color: #14532D;
+        border-radius: 14px;
         padding: 10px 14px;
         font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
     .mobil-krokovace-dvojice {
+        grid-column: 2;
+        grid-row: 2;
         gap: 10px;
+        align-content: stretch;
     }
 
     .mobil-krokovac-karta {
+        background: #FFFFFF;
+        border: 1px solid #BAE6FD;
+        border-radius: 16px;
         padding: 12px 10px;
         gap: 6px;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.06);
     }
 
     .mobil-krok-btn {
-        width: 34px;
-        height: 34px;
-        font-size: 1.1rem;
+        width: 36px;
+        height: 36px;
+        font-size: 1.15rem;
+        background: #0B3C5D;
     }
 
     .mobil-krok-input {
-        font-size: 1rem;
+        font-size: 1.02rem;
         padding: 6px 4px;
+        border-color: #93C5FD;
     }
 
     .mobil-krokovac-popisek {
         font-size: 0.82rem;
+        color: #0B3C5D;
     }
 
     .mobil-sety-lista {
+        grid-column: 2;
+        grid-row: 3;
+        background: linear-gradient(135deg, #0B3C5D, #0284C7);
+        border-radius: 14px;
         padding: 10px 14px;
     }
 
@@ -433,29 +497,49 @@
     }
 
     .mobil-pridat-btn {
-        padding: 6px 13px;
-        font-size: 0.85rem;
+        padding: 6px 14px;
+        font-size: 0.84rem;
     }
 
     .mobil-akce-dvojice {
-        gap: 10px;
+        grid-column: 1 / -1;
+        grid-row: 4;
+        gap: 12px;
     }
 
     .mobil-btn-zpet,
     .mobil-btn-dalsi {
-        min-height: 42px;
-        font-size: 0.95rem;
+        min-height: 52px;
+        padding: 12px 16px;
+        font-size: 1rem;
+        border-radius: 14px;
+    }
+
+    .mobil-btn-zpet {
+        background: #E2E8F0;
+        border: 1px solid #CBD5E1;
+    }
+
+    .mobil-btn-dalsi {
+        background: #0284C7;
+        box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
     }
 
     .mobil-spodni-bar {
         gap: 12px;
-        padding-top: 10px;
-        border-top: 0;
+        padding-top: 12px;
+        border-top: 1px solid #CBD5E1;
     }
 
     .mobil-dok-btn {
-        min-height: 42px;
-        font-size: 0.92rem;
+        min-height: 52px;
+        padding: 12px 16px;
+        font-size: 0.98rem;
+        border-radius: 14px;
+    }
+
+    .mobil-dok-ukoncit {
+        box-shadow: 0 6px 14px rgba(220, 38, 38, 0.22);
     }
 }
 
@@ -541,8 +625,15 @@
         <div id="obrazovka-cvik" class="mobil-obsah {% if spustit_odpocet %}skryto{% endif %}">
             {% if aktualni_blok and aktualni_serie %}
                 <div class="mobil-cvik-hlavicka">
-                    <h2 class="mobil-cvik-titulek">{{ aktualni_blok.exercise_name }}</h2>
-                    <span class="mobil-kicker">{{ aktualni_blok.muscle_group }} &middot; Série {{ aktualni_set_idx + 1 }}/{{ celkem_setu }}</span>
+                    <div>
+                        <h2 class="mobil-cvik-titulek">{{ aktualni_blok.exercise_name }}</h2>
+                        <span class="mobil-kicker">{{ aktualni_blok.muscle_group }} &middot; Série {{ aktualni_set_idx + 1 }}/{{ celkem_setu }}</span>
+                    </div>
+                    <div class="mobil-serie-tecky" aria-hidden="true">
+                        {% for s in aktualni_blok.serie %}
+                            <span class="mobil-serie-tecka {% if s.is_completed %}hotovo{% elif loop.index0 == aktualni_set_idx %}aktualni{% endif %}"></span>
+                        {% endfor %}
+                    </div>
                 </div>
 
                 <div class="mobil-popis-karta">
