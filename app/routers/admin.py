@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote_plus
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -59,7 +60,7 @@ def admin_pridej_cvik(
 
 
 @router.post("/users/{target_user_id}/role")
-def admin_zmen_roli(
+def admin_pridej_roli(
     target_user_id: int,
     db: Db,
     user: AdminUser,
@@ -68,11 +69,12 @@ def admin_zmen_roli(
     if role_code not in ("athlete", "admin"):
         return RedirectResponse("/admin?chyba=Neplatny+kod+role.", status_code=303)
 
-    ok = roles_repo.zmen_roli_v_case(db, target_user_id, role_code)
+    ok, zprava_text = roles_repo.pridej_roli_v_case(db, target_user_id, role_code)
     if not ok:
-        return RedirectResponse("/admin?chyba=Uzivatel+nebyl+nalezen.", status_code=303)
+        return RedirectResponse(f"/admin?chyba={quote_plus(zprava_text)}", status_code=303)
 
-    return RedirectResponse("/admin?zprava=Role+uzivatele+byla+aktualizovana.", status_code=303)
+    return RedirectResponse(f"/admin?zprava={quote_plus(zprava_text)}", status_code=303)
+
 
 @router.post("/users/{target_user_id}/role/remove")
 def admin_odeber_roli(
@@ -86,22 +88,6 @@ def admin_odeber_roli(
 
     ok, zprava_text = roles_repo.odeber_roli_v_case(db, target_user_id, role_code)
     if not ok:
-        return RedirectResponse(f"/admin?chyba={zprava_text}", status_code=303)
+        return RedirectResponse(f"/admin?chyba={quote_plus(zprava_text)}", status_code=303)
 
-    return RedirectResponse("/admin?zprava=Role+byla+odebrana.", status_code=303)
-
-@router.post("/users/{target_user_id}/role/remove")
-def admin_odeber_roli(
-    target_user_id: int,
-    db: Db,
-    user: AdminUser,
-    role_code: str = Form(),
-):
-    if role_code not in ("athlete", "admin"):
-        return RedirectResponse("/admin?chyba=Neplatny+kod+role.", status_code=303)
-
-    ok, zprava_text = roles_repo.odeber_roli_v_case(db, target_user_id, role_code)
-    if not ok:
-        return RedirectResponse(f"/admin?chyba={zprava_text}", status_code=303)
-
-    return RedirectResponse("/admin?zprava=Role+byla+odebrana.", status_code=303)
+    return RedirectResponse(f"/admin?zprava={quote_plus(zprava_text)}", status_code=303)

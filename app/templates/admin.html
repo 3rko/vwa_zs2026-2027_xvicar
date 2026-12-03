@@ -304,7 +304,7 @@ button.admin-role-remove-btn:disabled {
 <section class="karta admin-sekce-karta">
     <span class="dash-kicker">Přístupy a oprávnění</span>
     <h2 class="priatele-nadpis-karty">Správa uživatelů a rolí v čase</h2>
-    <p class="napoveda">Změna role se uloží s časovým razítkem a platí od aktuálního okamžiku. Každý uživatel musí mít alespoň jednu aktivní roli.</p>
+    <p class="napoveda">Přidání nebo odebrání role se uloží s časovým razítkem a platí od aktuálního okamžiku. Každý uživatel musí mít alespoň jednu aktivní roli.</p>
 
     {% if uzivatele %}
         <!-- SJEDNOCENÉ VYHLEDÁVÁNÍ A FILTR ROLE (PC I MOBIL) -->
@@ -329,7 +329,7 @@ button.admin-role-remove-btn:disabled {
                         <th>Uživatel</th>
                         <th>E-mail</th>
                         <th>Aktuální role</th>
-                        <th>Změna role (platí od teď)</th>
+                        <th>Přidat roli (platí od teď)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -363,10 +363,10 @@ button.admin-role-remove-btn:disabled {
                             <td>
                                 <form method="post" action="/admin/users/{{ u.id }}/role" class="inline-form admin-role-form">
                                     <select name="role_code" class="admin-role-select">
-                                        <option value="athlete" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>athlete</option>
-                                        <option value="admin" {% if "admin" in u.roles %}selected{% endif %}>admin</option>
+                                        <option value="athlete" {% if "athlete" not in u.roles %}selected{% endif %}>athlete</option>
+                                        <option value="admin" {% if "admin" not in u.roles %}selected{% endif %}>admin</option>
                                     </select>
-                                    <button type="submit" class="tlacitko tlacitko-maly">Uložit roli</button>
+                                    <button type="submit" class="tlacitko tlacitko-maly">Přidat roli</button>
                                 </form>
                             </td>
                         </tr>
@@ -440,10 +440,10 @@ button.admin-role-remove-btn:disabled {
 
                         <form method="post" action="/admin/users/{{ u.id }}/role" class="admin-mobil-form">
                             <select name="role_code" class="admin-role-select">
-                                <option value="athlete" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>athlete</option>
-                                <option value="admin" {% if "admin" in u.roles %}selected{% endif %}>admin</option>
+                                <option value="athlete" {% if "athlete" not in u.roles %}selected{% endif %}>athlete</option>
+                                <option value="admin" {% if "admin" not in u.roles %}selected{% endif %}>admin</option>
                             </select>
-                            <button type="submit" class="tlacitko tlacitko-maly">Uložit roli</button>
+                            <button type="submit" class="tlacitko tlacitko-maly">Přidat roli</button>
                         </form>
                     </div>
                 </div>

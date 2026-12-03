@@ -30,6 +30,28 @@ def prirad_roli(db: sqlite3.Connection, user_id: int, role_code: str) -> None:
         )
 
 
+def pridej_roli_v_case(db: sqlite3.Connection, user_id: int, nova_role_code: str) -> tuple[bool, str]:
+    """
+    Přidá uživateli zadanou roli od aktuálního okamžiku ke stávajícím rolím,
+    pokud ji ještě nemá aktivní.
+    """
+    role = db.execute("SELECT id FROM roles WHERE code = ?", (nova_role_code,)).fetchone()
+    uzivatel = db.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not role or not uzivatel:
+        return False, "Uživatel nebo role nebyla nalezena."
+
+    aktivni = aktualni_role(db, user_id)
+    if nova_role_code in aktivni:
+        return False, f"Uživatel již roli '{nova_role_code}' má."
+
+    nyni = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    db.execute(
+        "INSERT INTO user_roles (user_id, role_id, valid_from) VALUES (?, ?, ?)",
+        (user_id, role["id"], nyni),
+    )
+    return True, f"Role '{nova_role_code}' byla přidána."
+
+
 def zmen_roli_v_case(db: sqlite3.Connection, user_id: int, nova_role_code: str) -> bool:
     """
     Ukončí dosavadní aktivní záznamy rolí uživatele nastavením valid_to = teď
