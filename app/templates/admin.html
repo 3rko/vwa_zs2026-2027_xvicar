@@ -57,6 +57,33 @@ button.admin-filtr-pill.is-active {
     border-color: #0B3C5D;
 }
 
+.admin-role-pill-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+button.admin-role-remove-btn {
+    background: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FCA5A5;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.3;
+    cursor: pointer;
+}
+
+button.admin-role-remove-btn:hover:not(:disabled) {
+    background: #FECACA;
+}
+
+button.admin-role-remove-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 @media (max-width: 768px) {
     .admin-desktop-tabulka {
         display: none;
@@ -277,7 +304,7 @@ button.admin-filtr-pill.is-active {
 <section class="karta admin-sekce-karta">
     <span class="dash-kicker">Přístupy a oprávnění</span>
     <h2 class="priatele-nadpis-karty">Správa uživatelů a rolí v čase</h2>
-    <p class="napoveda">Změna role se uloží s časovým razítkem a platí od aktuálního okamžiku.</p>
+    <p class="napoveda">Změna role se uloží s časovým razítkem a platí od aktuálního okamžiku. Každý uživatel musí mít alespoň jednu aktivní roli.</p>
 
     {% if uzivatele %}
         <!-- SJEDNOCENÉ VYHLEDÁVÁNÍ A FILTR ROLE (PC I MOBIL) -->
@@ -307,6 +334,7 @@ button.admin-filtr-pill.is-active {
                 </thead>
                 <tbody>
                     {% for u in uzivatele %}
+                        {% set ma_vice_roli = (u.roles | length) > 1 %}
                         <tr data-admin-row
                             data-search-text="{{ (u.username ~ ' ' ~ u.email ~ ' #' ~ u.id ~ ' ' ~ u.id) | lower }}"
                             data-roles="{{ (u.roles or []) | join(',') | lower }}">
@@ -316,7 +344,17 @@ button.admin-filtr-pill.is-active {
                             <td>
                                 <div class="admin-role-pilulky">
                                     {% for r in u.roles %}
-                                        <span class="admin-role-pill {% if r == 'admin' %}je-admin{% endif %}">{{ r }}</span>
+                                        <span class="admin-role-pill-wrap">
+                                            <span class="admin-role-pill {% if r == 'admin' %}je-admin{% endif %}">{{ r }}</span>
+                                            <form method="post" action="/admin/users/{{ u.id }}/role/remove" class="inline-form">
+                                                <input type="hidden" name="role_code" value="{{ r }}">
+                                                <button type="submit"
+                                                        class="admin-role-remove-btn"
+                                                        title="{% if ma_vice_roli %}Odebrat roli {{ r }}{% else %}Uživatel musí mít alespoň jednu roli{% endif %}"
+                                                        {% if not ma_vice_roli %}disabled{% endif %}
+                                                        onclick="return confirm('Odebrat roli {{ r }} uživateli {{ u.username }}?');">&times;</button>
+                                            </form>
+                                        </span>
                                     {% else %}
                                         <span class="dash-pilulka-stav volno">žádná</span>
                                     {% endfor %}
@@ -373,6 +411,7 @@ button.admin-filtr-pill.is-active {
             </div>
 
             {% for u in uzivatele %}
+                {% set ma_vice_roli = (u.roles | length) > 1 %}
                 <div class="admin-mobil-detail {% if not loop.first %}skryto{% endif %}" data-admin-panel="{{ loop.index0 }}">
                     <div class="admin-mobil-hlavicka">
                         <strong>{{ u.username }}</strong>
@@ -383,7 +422,17 @@ button.admin-filtr-pill.is-active {
                     <div class="admin-mobil-role-radek">
                         <div class="admin-role-pilulky">
                             {% for r in u.roles %}
-                                <span class="admin-role-pill {% if r == 'admin' %}je-admin{% endif %}">{{ r }}</span>
+                                <span class="admin-role-pill-wrap">
+                                    <span class="admin-role-pill {% if r == 'admin' %}je-admin{% endif %}">{{ r }}</span>
+                                    <form method="post" action="/admin/users/{{ u.id }}/role/remove" class="inline-form">
+                                        <input type="hidden" name="role_code" value="{{ r }}">
+                                        <button type="submit"
+                                                class="admin-role-remove-btn"
+                                                title="{% if ma_vice_roli %}Odebrat roli {{ r }}{% else %}Uživatel musí mít alespoň jednu roli{% endif %}"
+                                                {% if not ma_vice_roli %}disabled{% endif %}
+                                                onclick="return confirm('Odebrat roli {{ r }} uživateli {{ u.username }}?');">&times;</button>
+                                    </form>
+                                </span>
                             {% else %}
                                 <span class="dash-pilulka-stav volno">žádná</span>
                             {% endfor %}

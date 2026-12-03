@@ -73,3 +73,35 @@ def admin_zmen_roli(
         return RedirectResponse("/admin?chyba=Uzivatel+nebyl+nalezen.", status_code=303)
 
     return RedirectResponse("/admin?zprava=Role+uzivatele+byla+aktualizovana.", status_code=303)
+
+@router.post("/users/{target_user_id}/role/remove")
+def admin_odeber_roli(
+    target_user_id: int,
+    db: Db,
+    user: AdminUser,
+    role_code: str = Form(),
+):
+    if role_code not in ("athlete", "admin"):
+        return RedirectResponse("/admin?chyba=Neplatny+kod+role.", status_code=303)
+
+    ok, zprava_text = roles_repo.odeber_roli_v_case(db, target_user_id, role_code)
+    if not ok:
+        return RedirectResponse(f"/admin?chyba={zprava_text}", status_code=303)
+
+    return RedirectResponse("/admin?zprava=Role+byla+odebrana.", status_code=303)
+
+@router.post("/users/{target_user_id}/role/remove")
+def admin_odeber_roli(
+    target_user_id: int,
+    db: Db,
+    user: AdminUser,
+    role_code: str = Form(),
+):
+    if role_code not in ("athlete", "admin"):
+        return RedirectResponse("/admin?chyba=Neplatny+kod+role.", status_code=303)
+
+    ok, zprava_text = roles_repo.odeber_roli_v_case(db, target_user_id, role_code)
+    if not ok:
+        return RedirectResponse(f"/admin?chyba={zprava_text}", status_code=303)
+
+    return RedirectResponse("/admin?zprava=Role+byla+odebrana.", status_code=303)

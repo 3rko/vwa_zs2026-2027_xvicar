@@ -58,6 +58,38 @@ def zmen_roli_v_case(db: sqlite3.Connection, user_id: int, nova_role_code: str) 
     return True
 
 
+def odeber_roli_v_case(db: sqlite3.Connection, user_id: int, role_code: str) -> tuple[bool, str]:
+    """
+    Ukončí platnost zadané role uživatele od aktuálního okamžiku,
+    pokud mu i po odebrání zůstane alespoň jedna aktivní role.
+    """
+    role = db.execute("SELECT id FROM roles WHERE code = ?", (role_code,)).fetchone()
+    uzivatel = db.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not role or not uzivatel:
+        return False, "Uživatel nebo role nebyla nalezena."
+
+    aktivni = aktualni_role(db, user_id)
+    if role_code not in aktivni:
+        return False, "Uživatel tuto roli aktuálně nemá."
+
+    if len(aktivni) <= 1:
+        return False, "Uživatel musí mít alespoň jednu roli – poslední roli nelze odebrat."
+
+    nyni = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    db.execute(
+        """
+        UPDATE user_roles
+        SET valid_to = ?
+        WHERE user_id = ?
+          AND role_id = ?
+          AND valid_from <= ?
+          AND (valid_to IS NULL OR valid_to > ?)
+        """,
+        (nyni, user_id, role["id"], nyni, nyni),
+    )
+    return True, "Role byla odebrána."
+
+
 def seznam_uzivatelu_s_rolemi(db: sqlite3.Connection) -> list[dict]:
     """Vrátí seznam uživatelů včetně jejich aktuálně platných rolí."""
     uzivatele = db.execute(
