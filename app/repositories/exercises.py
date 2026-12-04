@@ -143,6 +143,89 @@ def uprav_cvik(
         return False, "Globální cvik s tímto názvem již existuje."
 
 
+def uprav_vlastni_cvik(
+    db: sqlite3.Connection,
+    exercise_id: int,
+    user_id: int,
+    name: str,
+    muscle_group: str,
+    description: str = "",
+    equipment_type: str = "barbell",
+) -> tuple[bool, str]:
+    """Upraví cvik pouze pokud patří danému uživateli a není globální."""
+    clean_name = name.strip()
+    clean_muscle = muscle_group.strip()
+    clean_desc = description.strip()
+    clean_eq = equipment_type if equipment_type in ("barbell", "dumbbell", "bodyweight") else "barbell"
+    weighted_flag = 0 if clean_eq == "bodyweight" else 1
+
+    if len(clean_name) < 2 or not clean_muscle:
+        return False, "Název cviku musí mít alespoň 2 znaky."
+
+    existujici = db.execute(
+        """
+        SELECT id FROM exercises
+        WHERE id = ? AND created_by_user_id = ? AND COALESCE(is_global, 1) = 0
+        """,
+        (exercise_id, user_id),
+    ).fetchone()
+    if not existujici:
+        return False, "Můžete upravovat pouze své vlastní soukromé cviky."
+
+    db.execute(
+        """
+        UPDATE exercises
+        SET name = ?, muscle_group = ?, description = ?, is_weighted = ?, equipment_type = ?
+        WHERE id = ? AND created_by_user_id = ? AND COALESCE(is_global, 1) = 0
+        """,
+        (clean_name, clean_muscle, clean_desc, weighted_flag, clean_eq, exercise_id, user_id),
+    )
+    return True, "Vlastní cvik byl upraven."
+
+
+def smaz_vlastni_cvik(
+    db: sqlite3.Connection,
+    exercise_id: int,
+    user_id: int,
+) -> tuple[bool, str]:
+    """Smaže cvik pouze pokud patří danému uživateli a není globální."""
+    existujici = db.execute(
+        """
+        SELECT id FROM exercises
+        WHERE id = ? AND created_by_user_id = ? AND COALESCE(is_global, 1) = 0
+        """,
+        (exercise_id, user_id),
+    ).fetchone()
+    if not existujici:
+        return False, "Můžete mazat pouze své vlastní soukromé cviky."
+
+    dotcene_sablony = db.execute(
+        "SELECT DISTINCT template_id FROM template_exercises WHERE exercise_id = ?",
+        (exercise_id,),
+    ).fetchall()
+
+    db.execute("DELETE FROM template_exercises WHERE exercise_id = ?", (exercise_id,))
+    db.execute("DELETE FROM workout_sets WHERE exercise_id = ?", (exercise_id,))
+
+    for s in dotcene_sablony:
+        t_id = s["template_id"]
+        zbyvajici = db.execute(
+            "SELECT id FROM template_exercises WHERE template_id = ? ORDER BY order_index ASC, id ASC",
+            (t_id,),
+        ).fetchall()
+        for poradi, polozka in enumerate(zbyvajici, start=1):
+            db.execute(
+                "UPDATE template_exercises SET order_index = ? WHERE id = ?",
+                (poradi, polozka["id"]),
+            )
+
+    db.execute(
+        "DELETE FROM exercises WHERE id = ? AND created_by_user_id = ? AND COALESCE(is_global, 1) = 0",
+        (exercise_id, user_id),
+    )
+    return True, "Vlastní cvik byl smazán."
+
+
 def smaz_cvik(db: sqlite3.Connection, exercise_id: int) -> tuple[bool, str]:
     """
     Smaže cvik z katalogu kdykoli (určeno pro admin roli).

@@ -3,6 +3,62 @@
 {% block titulek %}Katalog cviků – Repify{% endblock %}
 
 {% block obsah %}
+<style>
+.ex-filtr-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.ex-filtr-bar input[type="text"] {
+    min-width: 220px;
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+}
+
+.ex-vlastni-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.ex-vlastni-akce {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ex-edit-box {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #CBD5E1;
+}
+
+.ex-edit-box .pole {
+    margin-bottom: 8px;
+}
+
+.ex-edit-box input,
+.ex-edit-box select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+}
+</style>
+
 <div class="dash-uvod">
     <div>
         <span class="dash-kicker">Databáze cviků</span>
@@ -18,25 +74,106 @@
     </div>
 </div>
 
-<div class="summary-cviky-mrizka">
-    {% for c in cviky %}
-        {% set eq = c.equipment_type or 'barbell' %}
-        <article class="karta summary-cvik-karta">
-            <div class="dash-sablona-top">
-                <span class="dash-zamereni-stit">{{ c.muscle_group }}</span>
-                <span class="admin-eq-pill eq-{{ eq }}">
-                    {% if eq == 'barbell' %}
-                        Osa
-                    {% elif eq == 'dumbbell' %}
-                        Činka / stroj
-                    {% else %}
-                        Vlastní váha
-                    {% endif %}
-                </span>
-            </div>
-            <h3 class="summary-cvik-nazev">{{ c.name }}</h3>
-            <p class="napoveda">{{ c.description or "Silový cvik zařazený do katalogu Repify." }}</p>
-        </article>
+{% if zprava %}
+    <p class="uspech">{{ zprava }}</p>
+{% endif %}
+
+{% if chyba %}
+    <p class="chyba">{{ chyba }}</p>
+{% endif %}
+
+<form method="get" action="/exercises" class="ex-filtr-bar">
+    <input type="text"
+           name="q"
+           value="{{ filtr_q }}"
+           placeholder="Hledat cvik...">
+
+    {% for kod, popisek in [('ALL', 'Vše'), ('Chest', 'Chest'), ('Back', 'Back'), ('Legs', 'Legs'), ('Shoulders', 'Shoulders'), ('Arms', 'Arms'), ('Core', 'Core')] %}
+        <button type="submit"
+                name="muscle_group"
+                value="{{ kod }}"
+                class="tlacitko tlacitko-maly {% if vybrana_partie != kod %}tlacitko-sekundarni{% endif %}">
+            {{ popisek }}
+        </button>
     {% endfor %}
-</div>
+
+    {% if filtr_q or vybrana_partie != 'ALL' %}
+        <a href="/exercises" class="tlacitko tlacitko-sekundarni tlacitko-maly">Reset</a>
+    {% endif %}
+</form>
+
+{% if cviky %}
+    <div class="summary-cviky-mrizka">
+        {% for c in cviky %}
+            {% set eq = c.equipment_type or 'barbell' %}
+            {% set je_muj_soukromy = user and (c.is_global == 0) and (c.created_by_user_id == user.id) %}
+            <article class="karta summary-cvik-karta">
+                <div class="dash-sablona-top">
+                    <span class="dash-zamereni-stit">{{ c.muscle_group }}</span>
+                    <div class="admin-cvik-odznaky">
+                        {% if je_muj_soukromy %}
+                            <span class="ex-vlastni-badge">Můj vlastní cvik</span>
+                        {% endif %}
+                        <span class="admin-eq-pill eq-{{ eq }}">
+                            {% if eq == 'barbell' %}
+                                Osa
+                            {% elif eq == 'dumbbell' %}
+                                Činka / stroj
+                            {% else %}
+                                Vlastní váha
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <h3 class="summary-cvik-nazev">{{ c.name }}</h3>
+                <p class="napoveda">{{ c.description or "Silový cvik zařazený do katalogu Repify." }}</p>
+
+                {% if je_muj_soukromy %}
+                    <div class="ex-vlastni-akce">
+                        <form method="post"
+                              action="/exercises/{{ c.id }}/delete"
+                              class="inline-form"
+                              onsubmit="return confirm('Opravdu chcete smazat svůj cvik {{ c.name }}?');">
+                            <button type="submit" class="tlacitko tlacitko-maly edit-btn-odebrat">Smazat</button>
+                        </form>
+                    </div>
+
+                    <details class="ex-edit-box">
+                        <summary style="cursor: pointer; font-size: 0.85rem; font-weight: 600;">Upravit můj cvik</summary>
+                        <form method="post" action="/exercises/{{ c.id }}/update" style="margin-top: 8px;">
+                            <div class="pole">
+                                <input type="text" name="name" value="{{ c.name }}" required placeholder="Název cviku">
+                            </div>
+
+                            <div class="pole">
+                                <select name="muscle_group" required>
+                                    {% for partie in ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'] %}
+                                        <option value="{{ partie }}" {% if c.muscle_group == partie %}selected{% endif %}>{{ partie }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="pole">
+                                <select name="equipment_type">
+                                    <option value="barbell" {% if eq == 'barbell' %}selected{% endif %}>Osa / velká činka</option>
+                                    <option value="dumbbell" {% if eq == 'dumbbell' %}selected{% endif %}>Jednoručky / stroj</option>
+                                    <option value="bodyweight" {% if eq == 'bodyweight' %}selected{% endif %}>Vlastní váha</option>
+                                </select>
+                            </div>
+
+                            <div class="pole">
+                                <input type="text" name="description" value="{{ c.description or '' }}" placeholder="Popis cviku">
+                            </div>
+
+                            <button type="submit" class="tlacitko tlacitko-maly">Uložit změny</button>
+                        </form>
+                    </details>
+                {% endif %}
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="napoveda">Žádné cviky neodpovídají zvolenému filtru.</p>
+{% endif %}
 {% endblock %}

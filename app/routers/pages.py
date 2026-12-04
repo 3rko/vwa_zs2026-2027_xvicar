@@ -1,6 +1,7 @@
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote_plus
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -113,12 +114,16 @@ def verejny_katalog_cviku(
     db: Db,
     user: MaybeUser,
     muscle_group: Optional[str] = None,
+    q: str = "",
+    zprava: Optional[str] = None,
+    chyba: Optional[str] = None,
 ):
     cviky = exercises_repo.vsechny_cviky(
         db=db,
         svalova_partie=muscle_group,
         user_id=user["id"] if user else None,
         is_admin=_je_admin(user),
+        search=q,
     )
     return templates.TemplateResponse(
         request,
@@ -127,8 +132,65 @@ def verejny_katalog_cviku(
             "user": user,
             "cviky": cviky,
             "vybrana_partie": muscle_group or "ALL",
+            "filtr_q": q,
+            "zprava": zprava,
+            "chyba": chyba,
         },
     )
+
+
+@router.post("/exercises/{exercise_id}/update")
+def uprav_vlastni_cvik_akce(
+    exercise_id: int,
+    db: Db,
+    user: MaybeUser,
+    name: str = Form(),
+    muscle_group: str = Form(),
+    description: str = Form(default=""),
+    equipment_type: str = Form(default="barbell"),
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    ok, hlaska = exercises_repo.uprav_vlastni_cvik(
+        db=db,
+        exercise_id=exercise_id,
+        user_id=user["id"],
+        name=name,
+        muscle_group=muscle_group,
+        description=description,
+        equipment_type=equipment_type,
+    )
+    db.commit()
+    param = "zprava" if ok else "chyba"
+    return RedirectResponse(f"/exercises?{param}={quote_plus(hlaska)}", status_code=303)
+
+
+@router.post("/exercises/{exercise_id}/delete")
+def smaz_vlastni_cvik_akce(
+    exercise_id: int,
+    db: Db,
+    user: MaybeUser,
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    try:
+        ok, hlaska = exercises_repo.smaz_vlastni_cvik(
+            db=db,
+            exercise_id=exercise_id,
+            user_id=user["id"],
+        )
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        return RedirectResponse(
+            f"/exercises?chyba={quote_plus(f'Chyba při mazání: {exc}')}",
+            status_code=303,
+        )
+
+    param = "zprava" if ok else "chyba"
+    return RedirectResponse(f"/exercises?{param}={quote_plus(hlaska)}", status_code=303)
 
 
 @router.get("/share/template/{share_token}", response_class=HTMLResponse)
