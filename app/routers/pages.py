@@ -23,13 +23,17 @@ DNY_V_TYDNU = [
 ]
 
 
+def _je_admin(user: Optional[dict]) -> bool:
+    return bool(user and "admin" in user.get("roles", []))
+
+
 def _muze_upravovat_sablonu(sablona: Optional[dict], user: dict) -> bool:
     """Uživatel může upravovat své šablony, nebo systémové šablony pokud má roli admin."""
     if sablona is None:
         return False
     if sablona["user_id"] == user["id"]:
         return True
-    if sablona["user_id"] is None and "admin" in user.get("roles", []):
+    if sablona["user_id"] is None and _je_admin(user):
         return True
     return False
 
@@ -152,6 +156,30 @@ def profil_ulozit(
     return RedirectResponse("/profile?ulozeno=1", status_code=303)
 
 
+@router.get("/exercises", response_class=HTMLResponse)
+def katalog_cviku_stranka(
+    request: Request,
+    db: Db,
+    user: MaybeUser,
+    muscle_group: Optional[str] = None,
+):
+    cviky = exercises_repo.vsechny_cviky(
+        db=db,
+        svalova_partie=muscle_group,
+        user_id=user["id"] if user else None,
+        is_admin=_je_admin(user),
+    )
+    return templates.TemplateResponse(
+        request,
+        "exercises_public.html",
+        {
+            "user": user,
+            "cviky": cviky,
+            "vybrana_partie": muscle_group or "ALL",
+        },
+    )
+
+
 @router.get("/templates", response_class=HTMLResponse)
 def sablony_stranka(request: Request, db: Db, user: MaybeUser, zkopirovano: int = 0, vytvoreno: int = 0):
     if user is None:
@@ -163,10 +191,10 @@ def sablony_stranka(request: Request, db: Db, user: MaybeUser, zkopirovano: int 
         s["muze_upravit"] = True
 
     systemove = tpl_repo.systemove_sablony(db)
-    is_admin = "admin" in user.get("roles", [])
+    admin_flag = _je_admin(user)
     for s in systemove:
         s["cviky"] = tpl_repo.cviky_v_sablone(db, s["id"])
-        s["muze_upravit"] = is_admin
+        s["muze_upravit"] = admin_flag
 
     return templates.TemplateResponse(
         request,
@@ -228,7 +256,11 @@ def nastaveni_sablony_stranka(
         return RedirectResponse("/templates", status_code=303)
 
     cviky_v_planu = tpl_repo.cviky_v_sablone(db, template_id)
-    katalog_cviku = exercises_repo.vsechny_cviky(db)
+    katalog_cviku = exercises_repo.vsechny_cviky(
+        db=db,
+        user_id=user["id"],
+        is_admin=_je_admin(user),
+    )
 
     return templates.TemplateResponse(
         request,
@@ -272,7 +304,6 @@ def ulozit_nastaveni_sablony(
         )
 
     tpl_repo.uprav_sablonu(db, template_id, name, description, focus, rest_seconds)
-    db.commit()
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
 
 
@@ -434,16 +465,26 @@ def vytvorit_novy_cvik_a_pridat(
         return RedirectResponse("/templates", status_code=303)
 
     if len(name.strip()) >= 2 and muscle_group.strip():
+        # Běžný uživatel vytváří vždy jen svůj soukromý cvik (is_global = 0),
+        # globální katalog (is_global = 1) spravuje pouze admin.
+        je_admin = _je_admin(user)
         novy_cvik = exercises_repo.vytvor_cvik(
-            db,
-            name,
-            muscle_group,
-            description,
+            db=db,
+            name=name,
+            muscle_group=muscle_group,
+            description=description,
             is_weighted=0 if equipment_type == "bodyweight" else 1,
             equipment_type=equipment_type,
+            is_global=1 if je_admin else 0,
+            created_by_user_id=user["id"],
         )
         tpl_repo.pridej_cvik_do_sablony(
-            db, template_id, novy_cvik["id"], target_sets, target_reps, target_weight_kg
+            db=db,
+            template_id=template_id,
+            exercise_id=novy_cvik["id"],
+            target_sets=target_sets,
+            target_reps=target_reps,
+            target_weight_kg=target_weight_kg,
         )
         db.commit()
 

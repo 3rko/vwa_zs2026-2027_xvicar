@@ -1,6 +1,5 @@
 from pathlib import Path
 from typing import Optional
-from urllib.parse import quote_plus
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -21,7 +20,7 @@ def admin_prehled(
     chyba: Optional[str] = None,
 ):
     uzivatele = roles_repo.seznam_uzivatelu_s_rolemi(db)
-    cviky = exercises_repo.vsechny_cviky(db)
+    cviky = exercises_repo.vsechny_cviky(db, user_id=user["id"], is_admin=True)
 
     return templates.TemplateResponse(
         request,
@@ -55,12 +54,49 @@ def admin_pridej_cvik(
         description=description,
         is_weighted=0 if equipment_type == "bodyweight" else 1,
         equipment_type=equipment_type,
+        is_global=1,
+        created_by_user_id=user["id"],
     )
-    return RedirectResponse("/admin?zprava=Novy+cvik+byl+pridan+do+katalogu.", status_code=303)
+    return RedirectResponse("/admin?zprava=Novy+globalni+cvik+byl+pridan+do+katalogu.", status_code=303)
+
+
+@router.post("/exercises/{exercise_id}/update")
+def admin_uprav_cvik(
+    exercise_id: int,
+    db: Db,
+    user: AdminUser,
+    name: str = Form(),
+    muscle_group: str = Form(),
+    description: str = Form(default=""),
+    equipment_type: str = Form(default="barbell"),
+):
+    ok = exercises_repo.uprav_globalni_cvik(
+        db=db,
+        exercise_id=exercise_id,
+        name=name,
+        muscle_group=muscle_group,
+        description=description,
+        equipment_type=equipment_type,
+    )
+    if not ok:
+        return RedirectResponse("/admin?chyba=Nepodarilo+se+upravit+globalni+cvik.", status_code=303)
+    return RedirectResponse("/admin?zprava=Globalni+cvik+byl+upraven.", status_code=303)
+
+
+@router.post("/exercises/{exercise_id}/delete")
+def admin_smaz_cvik(
+    exercise_id: int,
+    db: Db,
+    user: AdminUser,
+):
+    ok, hlaska = exercises_repo.smaz_globalni_cvik(db, exercise_id)
+    if not ok:
+        return RedirectResponse(f"/admin?chyba={hlaska.replace(' ', '+')}", status_code=303)
+    return RedirectResponse(f"/admin?zprava={hlaska.replace(' ', '+')}", status_code=303)
 
 
 @router.post("/users/{target_user_id}/role")
-def admin_pridej_roli(
+def admin_zmen_roli(
     target_user_id: int,
     db: Db,
     user: AdminUser,
@@ -69,25 +105,8 @@ def admin_pridej_roli(
     if role_code not in ("athlete", "admin"):
         return RedirectResponse("/admin?chyba=Neplatny+kod+role.", status_code=303)
 
-    ok, zprava_text = roles_repo.pridej_roli_v_case(db, target_user_id, role_code)
+    ok = roles_repo.zmen_roli_v_case(db, target_user_id, role_code)
     if not ok:
-        return RedirectResponse(f"/admin?chyba={quote_plus(zprava_text)}", status_code=303)
+        return RedirectResponse("/admin?chyba=Uzivatel+nebyl+nalezen.", status_code=303)
 
-    return RedirectResponse(f"/admin?zprava={quote_plus(zprava_text)}", status_code=303)
-
-
-@router.post("/users/{target_user_id}/role/remove")
-def admin_odeber_roli(
-    target_user_id: int,
-    db: Db,
-    user: AdminUser,
-    role_code: str = Form(),
-):
-    if role_code not in ("athlete", "admin"):
-        return RedirectResponse("/admin?chyba=Neplatny+kod+role.", status_code=303)
-
-    ok, zprava_text = roles_repo.odeber_roli_v_case(db, target_user_id, role_code)
-    if not ok:
-        return RedirectResponse(f"/admin?chyba={quote_plus(zprava_text)}", status_code=303)
-
-    return RedirectResponse(f"/admin?zprava={quote_plus(zprava_text)}", status_code=303)
+    return RedirectResponse("/admin?zprava=Role+uzivatele+byla+aktualizovana.", status_code=303)
