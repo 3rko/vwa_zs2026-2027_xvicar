@@ -26,13 +26,14 @@ def vsechny_cviky(
         else:
             podminky.append("COALESCE(e.is_global, 1) = 1")
     else:
-        if author_filter == "GLOBAL":
+        clean_author = (author_filter or "ALL").strip()
+        if clean_author == "GLOBAL":
             podminky.append("COALESCE(e.is_global, 1) = 1")
-        elif author_filter == "CUSTOM":
+        elif clean_author == "CUSTOM":
             podminky.append("COALESCE(e.is_global, 1) = 0")
-        elif author_filter and str(author_filter).isdigit():
+        elif clean_author.isdigit():
             podminky.append("e.created_by_user_id = ?")
-            parametry.append(int(author_filter))
+            parametry.append(int(clean_author))
 
     if svalova_partie and svalova_partie != "ALL":
         podminky.append("e.muscle_group = ?")
