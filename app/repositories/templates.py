@@ -275,3 +275,21 @@ def odeber_polozku_sablony(db: sqlite3.Connection, item_id: int, template_id: in
             (poradi, z["id"], template_id),
         )
     db.commit()
+
+def doporucena_sablona_pro_frekvenci(db: sqlite3.Connection, pocet_dni: int) -> Optional[dict]:
+    """Doporučí systémovou šablonu podle počtu tréninkových dnů v týdnu."""
+    sablony = systemove_sablony(db)
+    if not sablony:
+        return None
+
+    if pocet_dni <= 3:
+        cil_token = "SYS-FB-3X"
+    elif pocet_dni == 4:
+        cil_token = "SYS-UPPER-BODY"
+    else:
+        cil_token = "SYS-PPL-PUSH"
+
+    for s in sablony:
+        if s.get("share_token") == cil_token:
+            return s
+    return sablony[0]
