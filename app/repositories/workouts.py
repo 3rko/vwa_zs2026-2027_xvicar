@@ -29,7 +29,7 @@ def zaloz_trenink_ze_sablony(
         """,
         (user_id, template_id, nyni),
     )
-    log_id = cur.lastrowid
+    log_id = int(cur.lastrowid)
 
     if template_id is not None:
         cviky = tpl_repo.cviky_v_sablone(db, template_id)
@@ -46,12 +46,13 @@ def zaloz_trenink_ze_sablony(
                     (log_id, c["exercise_id"], poradi, vychozi_vaha, cil_op),
                 )
 
+    db.commit()
     return log_id
 
 
 def detail_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> Optional[dict]:
     """Načte hlavičku tréninku a ověří, že patří danému uživateli."""
-    return db.execute(
+    row = db.execute(
         """
         SELECT wl.*, wt.name AS template_name, COALESCE(wt.rest_seconds, 90) AS rest_seconds
         FROM workout_logs wl
@@ -60,6 +61,7 @@ def detail_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> Option
         """,
         (log_id, user_id),
     ).fetchone()
+    return dict(row) if row is not None else None
 
 
 def serie_v_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> list[dict]:
@@ -112,10 +114,10 @@ def serie_v_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> list[
                 "is_weighted": r["is_weighted"],
                 "equipment_type": r["equipment_type"],
                 "target_reps": r["target_reps"],
-                "posledni_vykon": posledni,
+                "posledni_vykon": dict(posledni) if posledni is not None else None,
                 "serie": [],
             }
-        seskupeno[ex_id]["serie"].append(r)
+        seskupeno[ex_id]["serie"].append(dict(r))
 
     return list(seskupeno.values())
 
@@ -208,7 +210,6 @@ def synchronizuj_trenink_se_sablonou(db: sqlite3.Connection, log_id: int, user_i
     db.commit()
 
 
-
 def uloz_serii(
     db: sqlite3.Connection,
     set_id: int,
@@ -238,6 +239,7 @@ def uloz_serii(
         """,
         (max(0.0, weight_kg), max(0, reps), 1 if is_completed else 0, set_id),
     )
+    db.commit()
     return True
 
 
@@ -269,6 +271,7 @@ def pridej_serii_ke_cviku(db: sqlite3.Connection, log_id: int, exercise_id: int,
         """,
         (log_id, exercise_id, nove_cislo, vychozi_vaha, vychozi_op),
     )
+    db.commit()
 
 
 def pridej_cvik_do_treninku(
@@ -277,6 +280,8 @@ def pridej_cvik_do_treninku(
     exercise_id: int,
     user_id: int,
     sets_count: int = 3,
+    reps: int = 10,
+    weight_kg: float = 0.0,
 ) -> None:
     """Přidá do běžícího tréninku neplánovaný cvik z katalogu."""
     trenink = detail_treninku(db, log_id, user_id)
@@ -302,8 +307,8 @@ def pridej_cvik_do_treninku(
         (user_id, exercise_id),
     ).fetchone()
 
-    vaha = float(posledni_vykon["weight_kg"] or 0.0) if posledni_vykon else 0.0
-    opakovani = int(posledni_vykon["reps"] or 10) if posledni_vykon else 10
+    vaha = float(weight_kg) if weight_kg else (float(posledni_vykon["weight_kg"] or 0.0) if posledni_vykon else 0.0)
+    opakovani = int(reps) if reps else (int(posledni_vykon["reps"] or 10) if posledni_vykon else 10)
     pocet = max(1, min(int(sets_count or 3), 10))
 
     for cislo in range(1, pocet + 1):
@@ -314,6 +319,7 @@ def pridej_cvik_do_treninku(
             """,
             (log_id, exercise_id, cislo, vaha, opakovani),
         )
+    db.commit()
 
 
 def dokonci_trenink(db: sqlite3.Connection, log_id: int, user_id: int, note: str = "") -> Optional[dict]:
@@ -363,12 +369,13 @@ def dokonci_trenink(db: sqlite3.Connection, log_id: int, user_id: int, note: str
             (dnes_datum, user_id),
         )
 
+    db.commit()
     return detail_treninku(db, log_id, user_id)
 
 
 def historie_treninku(db: sqlite3.Connection, user_id: int) -> list[dict]:
     """Vrátí dokončené tréninky uživatele seřazené od nejnovějšího."""
-    return db.execute(
+    rows = db.execute(
         """
         SELECT wl.id, wl.template_id, wl.start_time, wl.end_time,
                wl.total_tonnage_kg, wl.note, wl.status,
@@ -383,3 +390,4 @@ def historie_treninku(db: sqlite3.Connection, user_id: int) -> list[dict]:
         """,
         (user_id,),
     ).fetchall()
+    return [dict(r) for r in rows]

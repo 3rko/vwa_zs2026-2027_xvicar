@@ -13,27 +13,29 @@
 
 .mobil-scena {
     width: 100%;
-    padding: 0;
-    margin: 0;
+    padding: 16px 12px 32px;
 }
 
 .mobil-displej {
-    width: min(100%, 460px);
+    width: min(100%, 880px);
     margin: 0 auto;
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: 22px;
-    padding: 12px;
+    border-radius: 24px;
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    gap: 16px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
 }
 
 .mobil-horni-bar {
     display: flex;
-    flex-direction: column;
-    gap: 7px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
 }
 
@@ -41,17 +43,18 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     background: linear-gradient(135deg, #0B3C5D, #07283E);
     color: #FFFFFF;
     border-radius: 14px;
-    padding: 8px 14px;
-    width: 100%;
+    padding: 10px 16px;
+    flex: 1 1 320px;
+    min-width: 0;
 }
 
 .mobil-trenink-nazev {
     font-weight: 700;
-    font-size: 0.94rem;
+    font-size: 0.98rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -60,91 +63,165 @@
 .mobil-gear {
     color: #FFFFFF;
     text-decoration: none;
-    font-size: 1.05rem;
+    font-size: 1.1rem;
     line-height: 1;
     flex-shrink: 0;
+}
+
+.mobil-roletka-obal {
+    position: relative;
+    flex: 0 1 300px;
+    min-width: 220px;
+}
+
+.mobil-roletka-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #0F172A;
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+}
+
+.mobil-roletka-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 14px;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14);
+}
+
+.mobil-roletka-odkaz {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 10px;
+    color: #0F172A;
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.mobil-roletka-odkaz:hover,
+.mobil-roletka-odkaz.aktivni {
+    background: #E0F2FE;
+    color: #0369A1;
 }
 
 .mobil-obsah {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 16px;
     width: 100%;
+}
+
+.mobil-cvik-karta {
+    border: 1px solid #E2E8F0;
+    border-radius: 20px;
+    padding: 20px;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .mobil-cvik-hlavicka {
     display: flex;
-    flex-direction: column;
-    gap: 1px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
 .mobil-cvik-titulek {
     margin: 0;
-    font-size: 1.2rem;
-    line-height: 1.15;
+    font-size: 1.55rem;
+    line-height: 1.2;
     color: #0F172A;
 }
 
 .mobil-kicker {
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #0284C7;
 }
 
-.mobil-serie-tecky {
-    display: none;
+.mobil-pc-mrizka {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.mobil-pc-levy,
+.mobil-pc-pravy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
 }
 
 .mobil-popis-karta {
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
-    border-radius: 13px;
-    padding: 7px 10px;
+    border-radius: 16px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-}
-
-.mobil-popis-scroll {
-    max-height: 54px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-    padding-right: 4px;
+    gap: 10px;
 }
 
 .mobil-popis-karta p {
     margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.32;
+    font-size: 0.95rem;
+    line-height: 1.5;
     color: #334155;
+    max-height: 150px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .mobil-popis-karta small {
-    font-size: 0.77rem;
+    font-size: 0.85rem;
     color: #475569;
-    flex-shrink: 0;
+    padding-top: 6px;
+    border-top: 1px solid #E2E8F0;
 }
 
 .mobil-krokovace-dvojice {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 12px;
     width: 100%;
     margin: 0;
 }
 
 .mobil-krokovac-karta {
-    background: #E0F2FE;
+    background: #F0F9FF;
     border: 1px solid #BAE6FD;
-    border-radius: 13px;
-    padding: 7px 6px;
+    border-radius: 16px;
+    padding: 14px 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     min-width: 0;
     overflow: hidden;
 }
@@ -159,35 +236,41 @@
 }
 
 .mobil-krok-btn {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border-radius: 999px;
     border: 0;
     background: #0284C7;
     color: #FFFFFF;
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 800;
     line-height: 1;
     cursor: pointer;
-    flex-shrink: 0;
+    flex: 0 0 auto;
+}
+
+.mobil-krok-btn:hover {
+    background: #0369A1;
 }
 
 .mobil-krok-input {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     width: 100%;
     min-width: 0;
+    max-width: none;
     text-align: center;
     font-weight: 800;
-    font-size: 0.84rem;
-    padding: 4px 2px;
-    border: 1px solid #7DD3FC;
-    border-radius: 8px;
+    font-size: 0.98rem;
+    font-variant-numeric: tabular-nums;
+    padding: 6px 2px;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
     background: #FFFFFF;
     color: #0F172A;
 }
 
 .mobil-krokovac-popisek {
-    font-size: 0.75rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #0F172A;
 }
@@ -196,48 +279,43 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     background: #0284C7;
     color: #FFFFFF;
-    border-radius: 12px;
-    padding: 7px 12px;
+    border-radius: 14px;
+    padding: 10px 14px;
     width: 100%;
 }
 
 .mobil-sety-text {
-    font-size: 0.88rem;
+    font-size: 0.95rem;
+    font-weight: 700;
     color: #FFFFFF;
 }
 
 .mobil-bez-okraje {
     margin: 0;
-    width: 100%;
-}
-
-.mobil-sety-lista .mobil-bez-okraje {
-    width: auto;
 }
 
 .mobil-pridat-btn {
     background: #FFFFFF;
     color: #0B3C5D;
     border: 0;
-    border-radius: 9px;
-    padding: 5px 11px;
-    font-size: 0.8rem;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
     font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
 }
 
 .mobil-kotouce-lista {
-    background: #DCFCE7;
-    border: 1px solid #86EFAC;
-    color: #166534;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
     border-radius: 12px;
-    padding: 7px 10px;
-    font-size: 0.82rem;
-    line-height: 1.25;
+    padding: 10px 14px;
+    font-size: 0.88rem;
     font-weight: 700;
     text-align: center;
     width: 100%;
@@ -246,62 +324,125 @@
 .mobil-akce-dvojice {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 12px;
     width: 100%;
 }
 
 .mobil-btn-zpet,
 .mobil-btn-dalsi {
     width: 100%;
-    min-height: 38px;
-    padding: 8px 10px;
-    border-radius: 11px;
-    font-size: 0.92rem;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 0.95rem;
     font-weight: 700;
     cursor: pointer;
-    border: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    border: 1px solid #CBD5E1;
 }
 
 .mobil-btn-zpet {
-    background: #E2E8F0;
-    color: #0F172A;
+    background: #F1F5F9;
+    color: #334155;
 }
 
 .mobil-btn-dalsi {
     background: #0284C7;
+    border-color: #0284C7;
     color: #FFFFFF;
+}
+
+.mobil-pauza-stit {
+    text-align: center;
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    color: #0284C7;
+    background: #F0F9FF;
+    border: 1px solid #BAE6FD;
+    border-radius: 12px;
+    padding: 8px 12px;
+}
+
+.mobil-casovac-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 14px;
+}
+
+.mobil-cas-sloupec {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.mobil-cas-sipka {
+    border: 0;
+    background: transparent;
+    color: #0284C7;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 2px 8px;
+}
+
+.mobil-cas-cislo {
+    font-size: 2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #0F172A;
+}
+
+.mobil-cas-dvojtecka {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #0F172A;
+}
+
+.mobil-dalsi-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mobil-dalsi-nazev {
+    margin: 0;
+    font-size: 1.05rem;
+    color: #0F172A;
 }
 
 .mobil-spodni-bar {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 6px;
-    border-top: 1px solid #E2E8F0;
+    gap: 12px;
     width: 100%;
 }
 
 .mobil-dok-btn {
     width: 100%;
-    min-height: 38px;
-    padding: 8px 10px;
-    border-radius: 11px;
-    font-size: 0.88rem;
+    min-height: 46px;
+    padding: 11px 14px;
+    border-radius: 13px;
+    font-size: 0.94rem;
     font-weight: 700;
     cursor: pointer;
     border: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 6px;
 }
 
 .mobil-dok-pozastavit,
 .mobil-dok-preskocit {
-    background: #CBD5E1;
+    background: #E2E8F0;
     color: #0F172A;
 }
 
@@ -310,276 +451,208 @@
     color: #FFFFFF;
 }
 
-@media (min-width: 769px) {
-    main {
-        background: transparent !important;
-        box-shadow: none !important;
-        border: 0 !important;
+@media (max-width: 768px) {
+    html,
+    body {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    footer {
+        display: none !important;
+    }
+
+    main,
+    .obsah,
+    .kontejner {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        padding-top: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        margin-top: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
     }
 
     .mobil-scena {
-        padding: 24px 0 36px;
+        padding: 0 4px 8px !important;
+        width: 100% !important;
+        height: calc(100dvh - 56px) !important;
+        max-height: calc(100dvh - 56px) !important;
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
     }
 
     .mobil-displej {
-        width: min(100%, 900px);
-        background: #F8FAFC;
-        border: 1px solid #CBD5E1;
-        border-radius: 24px;
-        padding: 20px 24px;
-        gap: 14px;
-        box-shadow: 0 16px 34px rgba(11, 60, 93, 0.12);
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        margin: 0 auto !important;
+        border-top: 0 !important;
+        border-left: 1px solid #E2E8F0 !important;
+        border-right: 1px solid #E2E8F0 !important;
+        border-bottom: 1px solid #E2E8F0 !important;
+        border-top-left-radius: 0 !important;
+        border-top-right-radius: 0 !important;
+        border-bottom-left-radius: 18px !important;
+        border-bottom-right-radius: 18px !important;
+        padding: 6px 8px 10px !important;
+        gap: 4px !important;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06) !important;
+        overflow: hidden !important;
     }
 
     .mobil-horni-bar {
-        display: grid;
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-        align-items: center;
-        gap: 12px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid #CBD5E1;
+        gap: 4px !important;
     }
 
     .mobil-trenink-pilulka {
-        padding: 10px 16px;
-        border-radius: 13px;
-        background: linear-gradient(135deg, #0B3C5D, #0284C7);
+        padding: 6px 11px !important;
+        flex: 1 1 100% !important;
+        border-radius: 12px !important;
     }
 
-    .mobil-trenink-nazev {
-        font-size: 0.98rem;
+    .mobil-roletka-obal {
+        flex: 1 1 100% !important;
+        min-width: 0 !important;
     }
 
-    .mobil-obsah {
-        display: grid;
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-        grid-template-rows: auto 1fr auto;
-        gap: 12px 18px;
-        align-items: stretch;
+    .mobil-roletka-btn {
+        padding: 6px 11px !important;
+        font-size: 0.84rem !important;
+        border-radius: 12px !important;
     }
 
-    .mobil-cvik-hlavicka {
-        grid-column: 1 / -1;
-        grid-row: 1;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 16px;
-        padding: 12px 16px;
+    .mobil-cvik-karta {
+        padding: 7px 8px !important;
+        border-radius: 14px !important;
+        gap: 4px !important;
     }
 
     .mobil-cvik-titulek {
-        font-size: 1.45rem;
-        color: #0B3C5D;
+        font-size: 1.06rem !important;
     }
 
     .mobil-kicker {
-        font-size: 0.8rem;
-        background: #E0F2FE;
-        color: #0369A1;
-        padding: 5px 10px;
-        border-radius: 999px;
+        font-size: 0.72rem !important;
     }
 
-    .mobil-serie-tecky {
-        display: flex;
-        align-items: center;
-        gap: 6px;
+    .mobil-pc-mrizka {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 4px !important;
     }
 
-    .mobil-serie-tecka {
-        width: 10px;
-        height: 10px;
-        border-radius: 999px;
-        background: #CBD5E1;
-    }
-
-    .mobil-serie-tecka.hotovo {
-        background: #0284C7;
-    }
-
-    .mobil-serie-tecka.aktualni {
-        background: #0B3C5D;
-        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+    .mobil-pc-levy,
+    .mobil-pc-pravy {
+        gap: 4px !important;
     }
 
     .mobil-popis-karta {
-        grid-column: 1;
-        grid-row: 2;
-        background: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 16px;
-        padding: 14px 16px;
-        gap: 10px;
-        justify-content: space-between;
-    }
-
-    .mobil-popis-scroll {
-        max-height: 145px;
+        padding: 6px 9px !important;
+        gap: 3px !important;
+        border-radius: 12px !important;
     }
 
     .mobil-popis-karta p {
-        font-size: 0.94rem;
-        line-height: 1.5;
-        color: #1E293B;
+        font-size: 0.82rem !important;
+        line-height: 1.32 !important;
+        max-height: 82px !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain !important;
     }
 
     .mobil-popis-karta small {
-        font-size: 0.85rem;
-        padding-top: 8px;
-        border-top: 1px solid #F1F5F9;
-        color: #0F172A;
-    }
-
-    .mobil-kotouce-lista {
-        grid-column: 1;
-        grid-row: 3;
-        background: #BBF7D0;
-        border: 1px solid #4ADE80;
-        color: #14532D;
-        border-radius: 14px;
-        padding: 10px 14px;
-        font-size: 0.9rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        font-size: 0.74rem !important;
+        padding-top: 3px !important;
     }
 
     .mobil-krokovace-dvojice {
-        grid-column: 2;
-        grid-row: 2;
-        gap: 10px;
-        align-content: stretch;
+        gap: 6px !important;
     }
 
     .mobil-krokovac-karta {
-        background: #FFFFFF;
-        border: 1px solid #BAE6FD;
-        border-radius: 16px;
-        padding: 12px 10px;
-        gap: 6px;
-        justify-content: center;
-        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.06);
+        padding: 5px !important;
+        gap: 2px !important;
+        border-radius: 12px !important;
+    }
+
+    .mobil-krokovac-ovladani {
+        gap: 3px !important;
     }
 
     .mobil-krok-btn {
-        width: 36px;
-        height: 36px;
-        font-size: 1.15rem;
-        background: #0B3C5D;
+        width: 26px !important;
+        height: 26px !important;
+        font-size: 0.94rem !important;
     }
 
     .mobil-krok-input {
-        font-size: 1.02rem;
-        padding: 6px 4px;
-        border-color: #93C5FD;
+        flex: 1 1 0 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        font-size: 0.92rem !important;
+        padding: 3px 2px !important;
     }
 
     .mobil-krokovac-popisek {
-        font-size: 0.82rem;
-        color: #0B3C5D;
+        font-size: 0.72rem !important;
     }
 
     .mobil-sety-lista {
-        grid-column: 2;
-        grid-row: 3;
-        background: linear-gradient(135deg, #0B3C5D, #0284C7);
-        border-radius: 14px;
-        padding: 10px 14px;
+        padding: 5px 10px !important;
+        border-radius: 11px !important;
     }
 
     .mobil-sety-text {
-        font-size: 0.95rem;
+        font-size: 0.84rem !important;
     }
 
     .mobil-pridat-btn {
-        padding: 6px 14px;
-        font-size: 0.84rem;
+        padding: 4px 10px !important;
+        font-size: 0.78rem !important;
+    }
+
+    .mobil-kotouce-lista {
+        padding: 5px 8px !important;
+        font-size: 0.78rem !important;
+        border-radius: 10px !important;
     }
 
     .mobil-akce-dvojice {
-        grid-column: 1 / -1;
-        grid-row: 4;
-        gap: 12px;
+        gap: 7px !important;
     }
 
     .mobil-btn-zpet,
     .mobil-btn-dalsi {
-        min-height: 52px;
-        padding: 12px 16px;
-        font-size: 1rem;
-        border-radius: 14px;
-    }
-
-    .mobil-btn-zpet {
-        background: #E2E8F0;
-        border: 1px solid #CBD5E1;
-    }
-
-    .mobil-btn-dalsi {
-        background: #0284C7;
-        box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
+        padding: 7px 10px !important;
+        font-size: 0.86rem !important;
+        border-radius: 11px !important;
     }
 
     .mobil-spodni-bar {
-        gap: 12px;
-        padding-top: 12px;
-        border-top: 1px solid #CBD5E1;
+        gap: 8px !important;
+        padding-top: 2px !important;
+        margin-bottom: 0 !important;
     }
 
     .mobil-dok-btn {
-        min-height: 52px;
-        padding: 12px 16px;
-        font-size: 0.98rem;
-        border-radius: 14px;
-    }
-
-    .mobil-dok-ukoncit {
-        box-shadow: 0 6px 14px rgba(220, 38, 38, 0.22);
-    }
-}
-
-@media (max-width: 768px) {
-    html,
-    body {
-        height: 100dvh;
-        overflow: hidden;
-        overscroll-behavior: none;
-    }
-
-    main {
-        padding: 0 !important;
-        margin: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-    }
-
-    footer {
-        display: none;
-    }
-
-    .mobil-scena {
-        width: 100%;
-        min-height: calc(100dvh - 56px);
-        margin-top: 0;
-        padding: 0 0 64px;
-        display: flex;
-        flex-direction: column;
-        touch-action: none;
-    }
-
-    .mobil-displej {
-        width: 100%;
-        max-width: 100%;
-        flex: 1;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-        padding: 7px 10px 8px;
-        gap: 6px;
+        min-height: 38px !important;
+        height: 38px !important;
+        padding: 6px 10px !important;
+        font-size: 0.85rem !important;
+        border-radius: 12px !important;
     }
 }
 </style>
@@ -624,79 +697,78 @@
         <!-- OBRAZOVKA 1: CVIK -->
         <div id="obrazovka-cvik" class="mobil-obsah {% if spustit_odpocet %}skryto{% endif %}">
             {% if aktualni_blok and aktualni_serie %}
-                <div class="mobil-cvik-hlavicka">
-                    <div>
+                <div class="mobil-cvik-karta">
+                    <div class="mobil-cvik-hlavicka">
                         <h2 class="mobil-cvik-titulek">{{ aktualni_blok.exercise_name }}</h2>
-                        <span class="mobil-kicker">{{ aktualni_blok.muscle_group }} &middot; Série {{ aktualni_set_idx + 1 }}/{{ celkem_setu }}</span>
+                        <span class="mobil-kicker">{{ aktualni_blok.muscle_group }} &middot; SÉRIE {{ aktualni_set_idx + 1 }}/{{ celkem_setu }}</span>
                     </div>
-                    <div class="mobil-serie-tecky" aria-hidden="true">
-                        {% for s in aktualni_blok.serie %}
-                            <span class="mobil-serie-tecka {% if s.is_completed %}hotovo{% elif loop.index0 == aktualni_set_idx %}aktualni{% endif %}"></span>
-                        {% endfor %}
-                    </div>
-                </div>
 
-                <div class="mobil-popis-karta">
-                    <div class="mobil-popis-scroll">
-                        <p>{{ aktualni_blok.exercise_description or "Soustřeď se na kontrolovaný pohyb a správné dýchání." }}</p>
-                    </div>
-                    <small>
-                        Cíl: <strong>{{ aktualni_blok.target_reps }}</strong>
-                        {% if aktualni_blok.posledni_vykon %}
-                            &middot; Minule: <strong>{{ aktualni_blok.posledni_vykon.weight_kg }} kg &times; {{ aktualni_blok.posledni_vykon.reps }}</strong>
-                        {% endif %}
-                    </small>
-                </div>
+                    <div class="mobil-pc-mrizka">
+                        <div class="mobil-pc-levy">
+                            <div class="mobil-popis-karta">
+                                <p>{{ aktualni_blok.exercise_description or "Soustřeď se na kontrolovaný pohyb a správné dýchání." }}</p>
+                                <small>
+                                    Cíl: <strong>{{ aktualni_blok.target_reps }}</strong>
+                                    {% if aktualni_blok.posledni_vykon %}
+                                        &middot; Minule: <strong>{{ aktualni_blok.posledni_vykon.weight_kg }} kg &times; {{ aktualni_blok.posledni_vykon.reps }}</strong>
+                                    {% endif %}
+                                </small>
+                            </div>
 
-                <form method="post" action="/workouts/active/{{ trenink.id }}/set/{{ aktualni_serie.id }}" id="form-serie-mobil" class="mobil-krokovace-dvojice">
-                    <input type="hidden" name="step" value="{{ step }}">
-
-                    <div class="mobil-krokovac-karta">
-                        <div class="mobil-krokovac-ovladani">
-                            <button type="button" class="mobil-krok-btn" data-target="m-vaha" data-delta="-2.5">&minus;</button>
-                            <input id="m-vaha" name="weight_kg" type="number" step="0.5" min="0" value="{{ aktualni_serie.weight_kg }}" class="mobil-krok-input" required>
-                            <button type="button" class="mobil-krok-btn" data-target="m-vaha" data-delta="2.5">+</button>
+                            <div class="mobil-kotouce-lista {% if not aktualni_blok.is_weighted %}skryto{% endif %}"
+                                 id="mobil-kotouce"
+                                 data-is-weighted="{{ aktualni_blok.is_weighted }}"
+                                 data-equipment-type="{{ aktualni_blok.equipment_type or 'barbell' }}"
+                                 data-last-weight="{{ aktualni_blok.posledni_vykon.weight_kg if aktualni_blok.posledni_vykon else '' }}">
+                                <span id="mobil-kotouce-text">Kotouče: počítám...</span>
+                            </div>
                         </div>
-                        <label for="m-vaha" class="mobil-krokovac-popisek">Váha (kg)</label>
-                    </div>
 
-                    <div class="mobil-krokovac-karta">
-                        <div class="mobil-krokovac-ovladani">
-                            <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="-1">&minus;</button>
-                            <input id="m-opakovani" name="reps" type="number" min="0" value="{{ aktualni_serie.reps }}" class="mobil-krok-input" required>
-                            <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="1">+</button>
+                        <div class="mobil-pc-pravy">
+                            <form method="post" action="/workouts/active/{{ trenink.id }}/set/{{ aktualni_serie.id }}" id="form-serie-mobil" class="mobil-krokovace-dvojice">
+                                <input type="hidden" name="step" value="{{ step }}">
+
+                                <div class="mobil-krokovac-karta">
+                                    <div class="mobil-krokovac-ovladani">
+                                        <button type="button" class="mobil-krok-btn" data-target="m-vaha" data-delta="-2.5">&minus;</button>
+                                        <input id="m-vaha" name="weight_kg" type="number" step="0.5" min="0" value="{{ aktualni_serie.weight_kg }}" class="mobil-krok-input" required>
+                                        <button type="button" class="mobil-krok-btn" data-target="m-vaha" data-delta="2.5">+</button>
+                                    </div>
+                                    <label for="m-vaha" class="mobil-krokovac-popisek">Váha (kg)</label>
+                                </div>
+
+                                <div class="mobil-krokovac-karta">
+                                    <div class="mobil-krokovac-ovladani">
+                                        <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="-1">&minus;</button>
+                                        <input id="m-opakovani" name="reps" type="number" min="0" value="{{ aktualni_serie.reps }}" class="mobil-krok-input" required>
+                                        <button type="button" class="mobil-krok-btn" data-target="m-opakovani" data-delta="1">+</button>
+                                    </div>
+                                    <label for="m-opakovani" class="mobil-krokovac-popisek">Opakování</label>
+                                </div>
+                            </form>
+
+                            <div class="mobil-sety-lista">
+                                <span class="mobil-sety-text">Zbylé sety: <strong>{{ zbyle_sety }}</strong></span>
+                                <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ aktualni_blok.exercise_id }}" class="mobil-bez-okraje">
+                                    <input type="hidden" name="step" value="{{ step }}">
+                                    <button type="submit" class="mobil-pridat-btn">+ Přidat set</button>
+                                </form>
+                            </div>
+
+                            <div class="mobil-akce-dvojice">
+                                <button type="submit" form="form-serie-mobil" name="smer" value="prev" class="mobil-btn-zpet">
+                                    Zpět
+                                </button>
+                                <button type="submit" form="form-serie-mobil" name="smer" value="next" class="mobil-btn-dalsi">
+                                    {% if zbyle_sety <= 1 and step + 1 >= pocet_cviku %}
+                                        Dokončit &#10003;
+                                    {% else %}
+                                        Další
+                                    {% endif %}
+                                </button>
+                            </div>
                         </div>
-                        <label for="m-opakovani" class="mobil-krokovac-popisek">Opakování</label>
                     </div>
-                </form>
-
-                <div class="mobil-sety-lista">
-                    <span class="mobil-sety-text">Zbylé sety: <strong>{{ zbyle_sety }}</strong></span>
-                    <form method="post" action="/workouts/active/{{ trenink.id }}/add-set/{{ aktualni_blok.exercise_id }}" class="mobil-bez-okraje">
-                        <input type="hidden" name="step" value="{{ step }}">
-                        <button type="submit" class="mobil-pridat-btn">+ Přidat set</button>
-                    </form>
-                </div>
-
-                <div class="mobil-kotouce-lista {% if not aktualni_blok.is_weighted %}skryto{% endif %}"
-                     id="mobil-kotouce"
-                     data-is-weighted="{{ aktualni_blok.is_weighted }}"
-                     data-equipment-type="{{ aktualni_blok.equipment_type or 'barbell' }}"
-                     data-last-weight="{{ aktualni_blok.posledni_vykon.weight_kg if aktualni_blok.posledni_vykon else '' }}">
-                    <span id="mobil-kotouce-text">Kotouče: počítám...</span>
-                </div>
-
-                <div class="mobil-akce-dvojice">
-                    <button type="submit" form="form-serie-mobil" name="smer" value="prev" class="mobil-btn-zpet">
-                        Zpět
-                    </button>
-                    <button type="submit" form="form-serie-mobil" name="smer" value="next" class="mobil-btn-dalsi">
-                        {% if zbyle_sety <= 1 and step + 1 >= pocet_cviku %}
-                            Dokončit &#10003;
-                        {% else %}
-                            Další
-                        {% endif %}
-                    </button>
                 </div>
             {% endif %}
         </div>
@@ -734,9 +806,7 @@
                 <div class="mobil-dalsi-box">
                     <h3 class="mobil-dalsi-nazev">{{ dalsi_blok.exercise_name }}</h3>
                     <div class="mobil-popis-karta kompaktni">
-                        <div class="mobil-popis-scroll">
-                            <p>{{ dalsi_blok.exercise_description or "Nachystej si výbavu na další sérii." }}</p>
-                        </div>
+                        <p>{{ dalsi_blok.exercise_description or "Nachystej si výbavu na další sérii." }}</p>
                     </div>
                     {% if dalsi_blok.is_weighted and dalsi_blok.serie %}
                         <div class="mobil-kotouce-lista" id="mobil-kotouce-pauza" data-vaha="{{ dalsi_blok.serie[0].weight_kg }}">
@@ -766,4 +836,21 @@
 </div>
 
 <script src="{{ url_for('static', path='app.js') }}"></script>
+<script>
+(() => {
+    const mobileQuery = window.matchMedia("(max-width: 768px)");
+    document.addEventListener(
+        "touchmove",
+        (event) => {
+            if (!mobileQuery.matches) return;
+            const scrollableDesc = event.target.closest?.(".mobil-popis-karta p");
+            if (scrollableDesc && scrollableDesc.scrollHeight > scrollableDesc.clientHeight) {
+                return;
+            }
+            event.preventDefault();
+        },
+        { passive: false }
+    );
+})();
+</script>
 {% endblock %}
