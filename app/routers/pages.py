@@ -272,6 +272,7 @@ def ulozit_nastaveni_sablony(
         )
 
     tpl_repo.uprav_sablonu(db, template_id, name, description, focus, rest_seconds)
+    db.commit()
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
 
 
@@ -306,13 +307,15 @@ async def ulozit_cviky_sablony_hromadne(
             continue
         t_sets = int(sets_list[idx]) if idx < len(sets_list) and str(sets_list[idx]).isdigit() else 3
         t_reps = str(reps_list[idx]).strip() if idx < len(reps_list) else "8-12"
+        raw_weight = str(weights_list[idx]).replace(",", ".").strip() if idx < len(weights_list) else "0"
         try:
-            t_weight = float(weights_list[idx]) if idx < len(weights_list) else 0.0
+            t_weight = float(raw_weight)
         except (ValueError, TypeError):
             t_weight = 0.0
         polozky_data.append((int(item_id), t_sets, t_reps, t_weight))
 
     tpl_repo.uloz_vsechny_polozky_sablony(db, template_id, polozky_data)
+    db.commit()
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
 
 
@@ -336,6 +339,7 @@ def pridat_cvik_do_sablony_akce(
         return RedirectResponse("/templates", status_code=303)
 
     tpl_repo.pridej_cvik_do_sablony(db, template_id, exercise_id, target_sets, target_reps, target_weight_kg)
+    db.commit()
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
 
 
@@ -359,6 +363,7 @@ def upravit_cvik_v_sablone_akce(
         return RedirectResponse("/templates", status_code=303)
 
     tpl_repo.uprav_polozku_sablony(db, item_id, template_id, target_sets, target_reps, target_weight_kg)
+    db.commit()
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
 
 
@@ -381,6 +386,7 @@ def posunout_cvik_v_sablone_akce(
 
     if direction in ("up", "down"):
         tpl_repo.posun_polozku_sablony(db, item_id, template_id, direction)
+    db.commit()
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
 
 
@@ -401,6 +407,7 @@ def odebrat_cvik_ze_sablony_akce(
         return RedirectResponse("/templates", status_code=303)
 
     tpl_repo.odeber_polozku_sablony(db, item_id, template_id)
+    db.commit()
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
 
 
@@ -438,5 +445,6 @@ def vytvorit_novy_cvik_a_pridat(
         tpl_repo.pridej_cvik_do_sablony(
             db, template_id, novy_cvik["id"], target_sets, target_reps, target_weight_kg
         )
+        db.commit()
 
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)

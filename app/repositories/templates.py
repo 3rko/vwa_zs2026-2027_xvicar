@@ -3,67 +3,36 @@ import sqlite3
 from typing import Optional
 
 
-def _vygeneruj_token() -> str:
-    return secrets.token_urlsafe(8)
+def systemove_sablony(db: sqlite3.Connection) -> list[dict]:
+    """Vrátí všechny oficiální systémové šablony (user_id IS NULL)."""
+    return db.execute(
+        "SELECT * FROM workout_templates WHERE user_id IS NULL ORDER BY id"
+    ).fetchall()
 
 
 def uzivatelovy_sablony(db: sqlite3.Connection, user_id: int) -> list[dict]:
-    """Vrátí vlastní tréninkové šablony daného uživatele."""
+    """Vrátí všechny šablony patřící konkrétnímu uživateli."""
     return db.execute(
-        """
-        SELECT id, user_id, name, description, focus, rest_seconds, is_public, share_token, created_at
-        FROM workout_templates
-        WHERE user_id = ?
-        ORDER BY id DESC
-        """,
+        "SELECT * FROM workout_templates WHERE user_id = ? ORDER BY created_at DESC",
         (user_id,),
     ).fetchall()
 
 
-def systemove_sablony(db: sqlite3.Connection) -> list[dict]:
-    """Vrátí oficiální systémové šablony (user_id IS NULL)."""
-    return db.execute(
-        """
-        SELECT id, user_id, name, description, focus, rest_seconds, is_public, share_token, created_at
-        FROM workout_templates
-        WHERE user_id IS NULL
-        ORDER BY id ASC
-        """,
-    ).fetchall()
-
-
 def podle_id(db: sqlite3.Connection, template_id: int) -> Optional[dict]:
-    """Vrátí šablonu podle jejího ID."""
     return db.execute(
-        """
-        SELECT id, user_id, name, description, focus, rest_seconds, is_public, share_token, created_at
-        FROM workout_templates
-        WHERE id = ?
-        """,
+        "SELECT * FROM workout_templates WHERE id = ?",
         (template_id,),
     ).fetchone()
 
 
-def najdi_podle_share_tokenu(db: sqlite3.Connection, share_token: str) -> Optional[dict]:
-    """Najde šablonu podle sdílecího tokenu (pro veřejný náhled)."""
-    return db.execute(
-        """
-        SELECT wt.*, u.username AS author_name
-        FROM workout_templates wt
-        LEFT JOIN users u ON u.id = wt.user_id
-        WHERE wt.share_token = ?
-        """,
-        (share_token.strip(),),
-    ).fetchone()
-
-
 def cviky_v_sablone(db: sqlite3.Connection, template_id: int) -> list[dict]:
-    """Vrátí všechny cviky v šabloně v určeném pořadí."""
+    """Vrátí seznam cviků v dané šabloně včetně názvu, partie, sérií, opakování a váhy."""
     return db.execute(
         """
-        SELECT te.id, te.template_id, te.exercise_id, te.order_index,
-               te.target_sets, te.target_reps, COALESCE(te.target_weight_kg, 0) AS target_weight_kg,
-               e.name, e.muscle_group, e.equipment_type
+        SELECT te.id, te.order_index, te.target_sets, te.target_reps,
+               COALESCE(te.target_weight_kg, 0) AS target_weight_kg,
+               e.id AS exercise_id, e.name, e.muscle_group, e.is_weighted,
+               COALESCE(e.equipment_type, 'barbell') AS equipment_type
         FROM template_exercises te
         JOIN exercises e ON e.id = te.exercise_id
         WHERE te.template_id = ?
@@ -81,11 +50,12 @@ def vytvor_sablonu(
     focus: str = "Full Body",
     rest_seconds: int = 90,
 ) -> int:
-    """Vytvoří novou šablonu pro uživatele a vrátí její ID."""
+    """Vytvoří novou uživatelskou šablonu a vrátí její ID."""
+    token = secrets.token_urlsafe(8)
     cur = db.execute(
         """
         INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
-        VALUES (?, ?, ?, ?, ?, 1, ?)
+        VALUES (?, ?, ?, ?, ?, 0, ?)
         """,
         (
             user_id,
@@ -93,9 +63,10 @@ def vytvor_sablonu(
             description.strip(),
             focus.strip() or "Full Body",
             max(15, min(600, int(rest_seconds or 90))),
-            _vygeneruj_token(),
+            token,
         ),
     )
+    db.commit()
     return cur.lastrowid
 
 
@@ -107,7 +78,7 @@ def uprav_sablonu(
     focus: str = "Full Body",
     rest_seconds: int = 90,
 ) -> None:
-    """Aktualizuje základní parametry šablony."""
+    """Upraví základní parametry šablony."""
     db.execute(
         """
         UPDATE workout_templates
@@ -122,56 +93,59 @@ def uprav_sablonu(
             template_id,
         ),
     )
+    db.commit()
 
 
-def smaz_vlastni_sablonu(db: sqlite3.Connection, template_id: int, user_id: int) -> bool:
-    """Smaže vlastní/zkopírovanou šablonu uživatele (nikdy systémovou šablonu)."""
-    sablona = db.execute(
-        "SELECT id FROM workout_templates WHERE id = ? AND user_id = ?",
-        (template_id, user_id),
-    ).fetchone()
-    if not sablona:
-        return False
-
-    db.execute("DELETE FROM workout_templates WHERE id = ? AND user_id = ?", (template_id, user_id))
-    return True
-
-
-def zkopiruj_sablonu(db: sqlite3.Connection, template_id: int, target_user_id: int) -> Optional[int]:
-    """Zkopíruje existující šablonu (včetně jejích cviků) do vlastních plánů uživatele."""
-    zdroj = podle_id(db, template_id)
+def zkopiruj_sablonu(db: sqlite3.Connection, zdrojova_id: int, cilovy_user_id: int) -> Optional[int]:
+    """Zkopíruje šablonu i se všemi cviky včetně cílové váhy do profilu uživatele."""
+    zdroj = podle_id(db, zdrojova_id)
     if zdroj is None:
         return None
 
-    cisty_nazev = zdroj["name"].replace(" (Kopie)", "").strip()
-    novy_nazev = f"{cisty_nazev} (Kopie)"
-    nova_id = vytvor_sablonu(
-        db,
-        user_id=target_user_id,
-        name=novy_nazev,
-        description=zdroj.get("description") or "",
-        focus=zdroj.get("focus") or "Full Body",
-        rest_seconds=int(zdroj.get("rest_seconds") or 90),
+    novy_token = secrets.token_urlsafe(8)
+    cur = db.execute(
+        """
+        INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
+        VALUES (?, ?, ?, ?, ?, 0, ?)
+        """,
+        (
+            cilovy_user_id,
+            f"{zdroj['name']} (Kopie)",
+            zdroj["description"],
+            zdroj["focus"],
+            zdroj["rest_seconds"] if "rest_seconds" in zdroj.keys() and zdroj["rest_seconds"] else 90,
+            novy_token,
+        ),
     )
+    nova_id = cur.lastrowid
 
-    cviky = cviky_v_sablone(db, template_id)
-    for poradi, c in enumerate(cviky, start=1):
+    cviky = db.execute(
+        """
+        SELECT exercise_id, order_index, target_sets, target_reps, COALESCE(target_weight_kg, 0) AS target_weight_kg
+        FROM template_exercises
+        WHERE template_id = ?
+        ORDER BY order_index ASC, id ASC
+        """,
+        (zdrojova_id,),
+    ).fetchall()
+
+    for c in cviky:
         db.execute(
             """
-            INSERT INTO template_exercises
-                (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
+            INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 nova_id,
                 c["exercise_id"],
-                poradi,
+                c["order_index"],
                 c["target_sets"],
                 c["target_reps"],
                 c["target_weight_kg"],
             ),
         )
 
+    db.commit()
     return nova_id
 
 
@@ -185,25 +159,25 @@ def pridej_cvik_do_sablony(
 ) -> None:
     """Přidá cvik na konec šablony."""
     max_order = db.execute(
-        "SELECT COALESCE(MAX(order_index), 0) AS max_o FROM template_exercises WHERE template_id = ?",
+        "SELECT COALESCE(MAX(order_index), 0) AS max_ord FROM template_exercises WHERE template_id = ?",
         (template_id,),
-    ).fetchone()["max_o"]
+    ).fetchone()["max_ord"]
 
     db.execute(
         """
-        INSERT INTO template_exercises
-            (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
+        INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
         VALUES (?, ?, ?, ?, ?, ?)
         """,
         (
             template_id,
             exercise_id,
-            max_order + 1,
+            int(max_order) + 1,
             max(1, int(target_sets or 3)),
             str(target_reps).strip() or "8-12",
             max(0.0, float(target_weight_kg or 0.0)),
         ),
     )
+    db.commit()
 
 
 def uprav_polozku_sablony(
@@ -214,7 +188,7 @@ def uprav_polozku_sablony(
     target_reps: str,
     target_weight_kg: float = 0.0,
 ) -> None:
-    """Upraví parametry jednoho cviku v šabloně."""
+    """Upraví parametry jedné položky v šabloně."""
     db.execute(
         """
         UPDATE template_exercises
@@ -229,6 +203,7 @@ def uprav_polozku_sablony(
             template_id,
         ),
     )
+    db.commit()
 
 
 def uloz_vsechny_polozky_sablony(
@@ -245,13 +220,14 @@ def uloz_vsechny_polozky_sablony(
             WHERE id = ? AND template_id = ?
             """,
             (
-                max(1, int(target_sets or 3)),
+                max(1, int(target_sets)),
                 str(target_reps).strip() or "8-12",
-                max(0.0, float(target_weight_kg or 0.0)),
+                max(0.0, float(target_weight_kg)),
                 int(item_id),
                 int(template_id),
             ),
         )
+    db.commit()
 
 
 def posun_polozku_sablony(
@@ -260,63 +236,42 @@ def posun_polozku_sablony(
     template_id: int,
     direction: str,
 ) -> None:
-    """Posune položku v šabloně nahoru ('up') nebo dolů ('down') prohozením order_index."""
-    polozky = cviky_v_sablone(db, template_id)
+    """Posune položku v šabloně nahoru nebo dolů."""
+    polozky = db.execute(
+        "SELECT id, order_index FROM template_exercises WHERE template_id = ? ORDER BY order_index ASC, id ASC",
+        (template_id,),
+    ).fetchall()
+
     idx = next((i for i, p in enumerate(polozky) if p["id"] == item_id), None)
     if idx is None:
         return
 
-    soused_idx = idx - 1 if direction == "up" else idx + 1
-    if soused_idx < 0 or soused_idx >= len(polozky):
+    cil_idx = idx - 1 if direction == "up" else idx + 1
+    if cil_idx < 0 or cil_idx >= len(polozky):
         return
 
-    prvni = polozky[idx]
-    druhy = polozky[soused_idx]
-
-    db.execute(
-        "UPDATE template_exercises SET order_index = -1 WHERE id = ?",
-        (prvni["id"],),
-    )
-    db.execute(
-        "UPDATE template_exercises SET order_index = ? WHERE id = ?",
-        (prvni["order_index"], druhy["id"]),
-    )
-    db.execute(
-        "UPDATE template_exercises SET order_index = ? WHERE id = ?",
-        (druhy["order_index"], prvni["id"]),
-    )
+    polozky[idx], polozky[cil_idx] = polozky[cil_idx], polozky[idx]
+    for poradi, p in enumerate(polozky, start=1):
+        db.execute(
+            "UPDATE template_exercises SET order_index = ? WHERE id = ? AND template_id = ?",
+            (poradi, p["id"], template_id),
+        )
+    db.commit()
 
 
 def odeber_polozku_sablony(db: sqlite3.Connection, item_id: int, template_id: int) -> None:
-    """Odstraní cvik ze šablony a přepočítá pořadí zbývajících cviků."""
+    """Odebere položku ze šablony a přepočítá pořadí."""
     db.execute(
         "DELETE FROM template_exercises WHERE id = ? AND template_id = ?",
         (item_id, template_id),
     )
-    zbyvajici = cviky_v_sablone(db, template_id)
-    for poradi, p in enumerate(zbyvajici, start=1):
+    zbyvajici = db.execute(
+        "SELECT id FROM template_exercises WHERE template_id = ? ORDER BY order_index ASC, id ASC",
+        (template_id,),
+    ).fetchall()
+    for poradi, z in enumerate(zbyvajici, start=1):
         db.execute(
-            "UPDATE template_exercises SET order_index = ? WHERE id = ?",
-            (poradi, p["id"]),
+            "UPDATE template_exercises SET order_index = ? WHERE id = ? AND template_id = ?",
+            (poradi, z["id"], template_id),
         )
-
-
-def doporucena_sablona_pro_frekvenci(db: sqlite3.Connection, pocet_dni: int) -> Optional[dict]:
-    """Doporučí systémovou šablonu podle týdenní tréninkové frekvence (FR5)."""
-    vsechny = systemove_sablony(db)
-    if not vsechny:
-        return None
-
-    if pocet_dni <= 3:
-        klicova_slova = ("full body", "základ", "začátečník")
-    elif pocet_dni == 4:
-        klicova_slova = ("upper", "horní")
-    else:
-        klicova_slova = ("push", "pull", "legs", "lower")
-
-    for s in vsechny:
-        text = f"{s.get('name') or ''} {s.get('focus') or ''}".lower()
-        if any(k in text for k in klicova_slova):
-            return s
-
-    return vsechny[0]
+    db.commit()
