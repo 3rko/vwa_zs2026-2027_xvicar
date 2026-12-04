@@ -24,11 +24,10 @@ def admin_prehled(
     q: str = "",
 ):
     uzivatele = roles_repo.seznam_uzivatelu_s_rolemi(db)
-    autori = exercises_repo.autori_cviku(db)
     cviky = exercises_repo.vsechny_cviky(
         db=db,
         svalova_partie=muscle_group,
-        user_id=user["id"],
+        user_id=int(user["id"]),
         is_admin=True,
         author_filter=author,
         search=q,
@@ -40,13 +39,12 @@ def admin_prehled(
         {
             "user": user,
             "uzivatele": uzivatele,
-            "autori": autori,
             "cviky": cviky,
-            "filtr_author": author,
-            "filtr_partie": muscle_group,
-            "filtr_q": q,
             "zprava": zprava,
             "chyba": chyba,
+            "filtr_autor": author,
+            "filtr_partie": muscle_group,
+            "filtr_q": q,
         },
     )
 
@@ -61,10 +59,7 @@ def admin_pridej_cvik(
     equipment_type: str = Form(default="barbell"),
 ):
     if len(name.strip()) < 2:
-        return RedirectResponse(
-            f"/admin?chyba={quote_plus('Název cviku musí mít alespoň 2 znaky.')}",
-            status_code=303,
-        )
+        return RedirectResponse(f"/admin?chyba={quote_plus('Název cviku musí mít alespoň 2 znaky.')}", status_code=303)
 
     exercises_repo.vytvor_cvik(
         db=db,
@@ -74,13 +69,9 @@ def admin_pridej_cvik(
         is_weighted=0 if equipment_type == "bodyweight" else 1,
         equipment_type=equipment_type,
         is_global=1,
-        created_by_user_id=user["id"],
+        created_by_user_id=int(user["id"]),
     )
-    db.commit()
-    return RedirectResponse(
-        f"/admin?zprava={quote_plus('Nový globální cvik byl přidán do katalogu.')}",
-        status_code=303,
-    )
+    return RedirectResponse(f"/admin?zprava={quote_plus('Nový globální cvik byl přidán do katalogu.')}", status_code=303)
 
 
 @router.post("/exercises/{exercise_id}/update")
@@ -92,21 +83,21 @@ def admin_uprav_cvik(
     muscle_group: str = Form(),
     description: str = Form(default=""),
     equipment_type: str = Form(default="barbell"),
-    is_global: int = Form(default=1),
+    is_global: Optional[str] = Form(default=None),
 ):
-    ok, hlaska = exercises_repo.uprav_cvik(
+    global_val = 1 if is_global == "1" else (0 if is_global == "0" else None)
+    ok = exercises_repo.uprav_cvik(
         db=db,
         exercise_id=exercise_id,
         name=name,
         muscle_group=muscle_group,
         description=description,
         equipment_type=equipment_type,
-        is_global=is_global,
+        is_global=global_val,
     )
-    db.commit()
     if not ok:
-        return RedirectResponse(f"/admin?chyba={quote_plus(hlaska)}", status_code=303)
-    return RedirectResponse(f"/admin?zprava={quote_plus(hlaska)}", status_code=303)
+        return RedirectResponse(f"/admin?chyba={quote_plus('Nepodařilo se upravit cvik.')}", status_code=303)
+    return RedirectResponse(f"/admin?zprava={quote_plus('Cvik byl upraven.')}", status_code=303)
 
 
 @router.post("/exercises/{exercise_id}/delete")
@@ -115,43 +106,51 @@ def admin_smaz_cvik(
     db: Db,
     user: AdminUser,
 ):
-    try:
-        ok, hlaska = exercises_repo.smaz_cvik(db, exercise_id)
-        db.commit()
-    except Exception as exc:
-        db.rollback()
-        return RedirectResponse(
-            f"/admin?chyba={quote_plus(f'Chyba při mazání: {exc}')}",
-            status_code=303,
-        )
-
+    ok, hlaska = exercises_repo.smaz_cvik(db, exercise_id)
     if not ok:
         return RedirectResponse(f"/admin?chyba={quote_plus(hlaska)}", status_code=303)
     return RedirectResponse(f"/admin?zprava={quote_plus(hlaska)}", status_code=303)
 
 
-@router.post("/users/{target_user_id}/role")
-def admin_zmen_roli(
+@router.post("/users/{target_user_id}/role/add")
+def admin_pridej_roli(
     target_user_id: int,
     db: Db,
     user: AdminUser,
     role_code: str = Form(),
 ):
     if role_code not in ("athlete", "admin"):
-        return RedirectResponse(
-            f"/admin?chyba={quote_plus('Neplatný kód role.')}",
-            status_code=303,
-        )
+        return RedirectResponse(f"/admin?chyba={quote_plus('Neplatný kód role.')}", status_code=303)
 
-    ok = roles_repo.zmen_roli_v_case(db, target_user_id, role_code)
-    db.commit()
+    ok, zprava_text = roles_repo.pridej_roli_v_case(db, target_user_id, role_code)
     if not ok:
-        return RedirectResponse(
-            f"/admin?chyba={quote_plus('Uživatel nebyl nalezen.')}",
-            status_code=303,
-        )
+        return RedirectResponse(f"/admin?chyba={quote_plus(zprava_text)}", status_code=303)
 
-    return RedirectResponse(
-        f"/admin?zprava={quote_plus('Role uživatele byla aktualizována.')}",
-        status_code=303,
-    )
+    return RedirectResponse(f"/admin?zprava={quote_plus(zprava_text)}", status_code=303)
+
+
+@router.post("/users/{target_user_id}/role")
+def admin_pridej_roli_alias(
+    target_user_id: int,
+    db: Db,
+    user: AdminUser,
+    role_code: str = Form(),
+):
+    return admin_pridej_roli(target_user_id=target_user_id, db=db, user=user, role_code=role_code)
+
+
+@router.post("/users/{target_user_id}/role/remove")
+def admin_odeber_roli(
+    target_user_id: int,
+    db: Db,
+    user: AdminUser,
+    role_code: str = Form(),
+):
+    if role_code not in ("athlete", "admin"):
+        return RedirectResponse(f"/admin?chyba={quote_plus('Neplatný kód role.')}", status_code=303)
+
+    ok, zprava_text = roles_repo.odeber_roli_v_case(db, target_user_id, role_code)
+    if not ok:
+        return RedirectResponse(f"/admin?chyba={quote_plus(zprava_text)}", status_code=303)
+
+    return RedirectResponse(f"/admin?zprava={quote_plus('Role byla odebrána.')}", status_code=303)

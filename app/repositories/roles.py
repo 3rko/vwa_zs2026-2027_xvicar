@@ -28,28 +28,27 @@ def prirad_roli(db: sqlite3.Connection, user_id: int, role_code: str) -> None:
             "INSERT INTO user_roles (user_id, role_id, valid_from) VALUES (?, ?, ?)",
             (user_id, role["id"], nyni),
         )
+        db.commit()
 
 
-def pridej_roli_v_case(db: sqlite3.Connection, user_id: int, nova_role_code: str) -> tuple[bool, str]:
-    """
-    Přidá uživateli zadanou roli od aktuálního okamžiku ke stávajícím rolím,
-    pokud ji ještě nemá aktivní.
-    """
-    role = db.execute("SELECT id FROM roles WHERE code = ?", (nova_role_code,)).fetchone()
+def pridej_roli_v_case(db: sqlite3.Connection, user_id: int, role_code: str) -> tuple[bool, str]:
+    """Přidá uživateli zadanou roli od aktuálního okamžiku, pokud ji ještě nemá aktivní."""
+    role = db.execute("SELECT id FROM roles WHERE code = ?", (role_code,)).fetchone()
     uzivatel = db.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
     if not role or not uzivatel:
         return False, "Uživatel nebo role nebyla nalezena."
 
     aktivni = aktualni_role(db, user_id)
-    if nova_role_code in aktivni:
-        return False, f"Uživatel již roli '{nova_role_code}' má."
+    if role_code in aktivni:
+        return False, "Uživatel už tuto roli aktuálně má."
 
     nyni = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     db.execute(
         "INSERT INTO user_roles (user_id, role_id, valid_from) VALUES (?, ?, ?)",
         (user_id, role["id"], nyni),
     )
-    return True, f"Role '{nova_role_code}' byla přidána."
+    db.commit()
+    return True, "Role byla přidána."
 
 
 def zmen_roli_v_case(db: sqlite3.Connection, user_id: int, nova_role_code: str) -> bool:
@@ -77,6 +76,7 @@ def zmen_roli_v_case(db: sqlite3.Connection, user_id: int, nova_role_code: str) 
         "INSERT INTO user_roles (user_id, role_id, valid_from) VALUES (?, ?, ?)",
         (user_id, role["id"], nyni),
     )
+    db.commit()
     return True
 
 
@@ -109,14 +109,28 @@ def odeber_roli_v_case(db: sqlite3.Connection, user_id: int, role_code: str) -> 
         """,
         (nyni, user_id, role["id"], nyni, nyni),
     )
+    db.commit()
     return True, "Role byla odebrána."
 
 
 def seznam_uzivatelu_s_rolemi(db: sqlite3.Connection) -> list[dict]:
     """Vrátí seznam uživatelů včetně jejich aktuálně platných rolí."""
-    uzivatele = db.execute(
-        "SELECT id, username, email, current_streak, friend_code, created_at FROM users ORDER BY id ASC"
+    cols = [c[1] for c in db.execute("PRAGMA table_info(users)").fetchall()]
+    select_cols = ["id", "username", "email"]
+    if "current_streak" in cols:
+        select_cols.append("current_streak")
+    if "friend_code" in cols:
+        select_cols.append("friend_code")
+    if "created_at" in cols:
+        select_cols.append("created_at")
+
+    radky = db.execute(
+        f"SELECT {', '.join(select_cols)} FROM users ORDER BY id ASC"
     ).fetchall()
-    for u in uzivatele:
-        u["roles"] = aktualni_role(db, u["id"])
-    return uzivatele
+
+    vysledek: list[dict] = []
+    for r in radky:
+        u = dict(r)
+        u["roles"] = aktualni_role(db, int(u["id"]))
+        vysledek.append(u)
+    return vysledek

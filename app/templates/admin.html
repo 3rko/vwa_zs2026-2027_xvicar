@@ -4,150 +4,147 @@
 
 {% block obsah %}
 <style>
-.admin-mobil-obal {
+.admin-mobil-uzivatele {
     display: none;
 }
 
-.admin-filtr-box {
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    padding: 10px 12px;
-    margin-bottom: 14px;
+.admin-uzivatele-filtry {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    margin: 12px 0 14px;
 }
 
-.admin-filtr-input {
-    flex: 1;
-    min-width: 220px;
-    padding: 9px 12px;
+.admin-uzivatele-hledani {
+    flex: 1 1 240px;
+    padding: 8px 12px;
     border: 1px solid #CBD5E1;
     border-radius: 10px;
-    font-size: 0.92rem;
     background: #FFFFFF;
-    color: var(--text);
-    box-sizing: border-box;
+    font-size: 0.92rem;
 }
 
 .admin-role-filtry {
     display: flex;
-    gap: 6px;
     flex-wrap: wrap;
-    align-items: center;
+    gap: 6px;
 }
 
-button.admin-filtr-pill {
-    background: #FFFFFF;
-    color: var(--tmava);
+.admin-filtr-pilulka {
     border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #0F172A;
     border-radius: 999px;
-    padding: 6px 12px;
+    padding: 5px 12px;
     font-size: 0.82rem;
     font-weight: 700;
     cursor: pointer;
 }
 
-button.admin-filtr-pill.is-active {
-    background: #0B3C5D;
+.admin-filtr-pilulka.aktivni {
+    background: #0284C7;
+    border-color: #0284C7;
     color: #FFFFFF;
-    border-color: #0B3C5D;
 }
 
-.admin-filtr-mrizka {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr 1fr auto;
-    gap: 10px;
-    align-items: end;
-    margin-bottom: 14px;
-}
-
-.admin-cvik-karta {
-    background: #F8FAFC;
-    border: 1px solid #CBD5E1;
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-}
-
-.admin-cvik-hlavicka {
+.admin-role-pilulky {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
     align-items: center;
+}
+
+.admin-role-pill.admin-role-pill-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 6px 3px 10px;
+    border-radius: 999px;
+    width: auto;
+    max-width: fit-content;
+}
+
+.admin-role-pill-box form,
+.admin-role-pill-box button {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+}
+
+.admin-role-remove-btn {
+    border: 0 !important;
+    background: rgba(15, 23, 42, 0.14) !important;
+    color: inherit !important;
+    border-radius: 999px !important;
+    width: 17px !important;
+    height: 17px !important;
+    min-width: 17px !important;
+    min-height: 17px !important;
+    font-size: 0.8rem !important;
+    line-height: 1 !important;
+    cursor: pointer;
+    font-weight: 800;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0;
+}
+
+.admin-role-remove-btn:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.22) !important;
+    color: #991B1B !important;
+}
+
+.admin-role-remove-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.admin-ex-filtr-form {
+    display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    align-items: center;
+    margin: 12px 0;
+}
+
+.admin-ex-filtr-form input[type="text"],
+.admin-ex-filtr-form select {
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
 }
 
 .admin-cvik-odznaky {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 6px;
+    align-items: center;
 }
 
-.admin-autor-pill {
-    display: inline-block;
+.admin-zdroj-pill {
+    font-size: 0.75rem;
+    font-weight: 700;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
     background: #E2E8F0;
     color: #1E293B;
 }
 
-.admin-stav-global {
-    background: #DBEAFE;
-    color: #1D4ED8;
-}
-
-.admin-stav-soukromy {
+.admin-zdroj-pill.soukromy {
     background: #FEF3C7;
     color: #92400E;
 }
 
-.admin-edit-details {
-    margin-top: 8px;
-}
-
-.admin-edit-details summary {
-    cursor: pointer;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--primarni);
-    user-select: none;
-}
-
-.admin-edit-grid {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr 1fr;
-    gap: 8px;
-    margin-top: 10px;
-}
-
-.admin-edit-spodek {
+.admin-cvik-akce {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    align-items: center;
     margin-top: 8px;
-}
-
-.admin-edit-spodek input {
-    flex: 1;
-}
-
-@media (max-width: 900px) {
-    .admin-filtr-mrizka,
-    .admin-edit-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .admin-edit-spodek {
-        flex-direction: column;
-        align-items: stretch;
-    }
+    align-items: center;
 }
 
 @media (max-width: 768px) {
@@ -155,157 +152,13 @@ button.admin-filtr-pill.is-active {
         display: none;
     }
 
-    .admin-mobil-obal {
-        display: block;
-    }
-
-    .admin-filtr-box {
+    .admin-mobil-uzivatele {
+        display: flex;
         flex-direction: column;
-        align-items: stretch;
-        padding: 10px;
-        gap: 8px;
+        gap: 12px;
     }
 
-    .admin-filtr-input {
-        min-width: 0;
-        width: 100%;
-    }
-
-    .admin-custom-dropdown {
-        position: relative;
-        margin-top: 6px;
-        margin-bottom: 12px;
-    }
-
-    button.admin-custom-trigger {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        background: linear-gradient(135deg, #0B3C5D, #07283E);
-        color: #FFFFFF;
-        border: 1px solid #0B3C5D;
-        border-radius: 12px;
-        padding: 12px 14px;
-        font-size: 0.95rem;
-        font-weight: 700;
-        text-align: left;
-        cursor: pointer;
-        box-shadow: 0 4px 12px rgba(11, 60, 93, 0.18);
-    }
-
-    button.admin-custom-trigger:hover,
-    button.admin-custom-trigger:focus {
-        background: linear-gradient(135deg, #09314C, #051E30);
-        color: #FFFFFF;
-    }
-
-    .admin-custom-trigger-hlavni {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-        flex: 1;
-        color: #FFFFFF;
-    }
-
-    .admin-custom-id {
-        background: rgba(255, 255, 255, 0.22);
-        color: #FFFFFF;
-        border-radius: 999px;
-        padding: 2px 8px;
-        font-size: 0.78rem;
-        font-weight: 800;
-        flex-shrink: 0;
-    }
-
-    .admin-custom-nazev {
-        color: #FFFFFF;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .admin-custom-sipka {
-        color: #FFFFFF;
-        font-size: 0.82rem;
-        transition: transform 0.18s ease;
-        flex-shrink: 0;
-    }
-
-    .admin-custom-dropdown.is-open .admin-custom-sipka {
-        transform: rotate(180deg);
-    }
-
-    .admin-custom-menu {
-        display: none;
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        right: 0;
-        z-index: 40;
-        background: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 12px;
-        padding: 6px;
-        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
-        max-height: 260px;
-        overflow-y: auto;
-    }
-
-    .admin-custom-dropdown.is-open .admin-custom-menu {
-        display: block;
-    }
-
-    button.admin-custom-option {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        background: #FFFFFF;
-        color: #0F172A;
-        border: 0;
-        border-radius: 8px;
-        padding: 10px 10px;
-        font-size: 0.9rem;
-        text-align: left;
-        cursor: pointer;
-    }
-
-    button.admin-custom-option:hover,
-    button.admin-custom-option.is-active {
-        background: #F0F9FF;
-        color: #0B3C5D;
-        font-weight: 700;
-    }
-
-    .admin-custom-option-levy {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-    }
-
-    .admin-custom-option-badge {
-        background: #E0F2FE;
-        color: #0B3C5D;
-        border-radius: 999px;
-        padding: 2px 7px;
-        font-size: 0.74rem;
-        font-weight: 700;
-        flex-shrink: 0;
-    }
-
-    .admin-custom-option-role {
-        font-size: 0.78rem;
-        color: #475569;
-        white-space: nowrap;
-        flex-shrink: 0;
-    }
-
-    .admin-mobil-detail {
+    .admin-mobil-karta {
         background: #F8FAFC;
         border: 1px solid #CBD5E1;
         border-radius: 12px;
@@ -334,7 +187,7 @@ button.admin-filtr-pill.is-active {
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding-top: 8px;
+        padding-top: 6px;
         border-top: 1px solid #E2E8F0;
     }
 
@@ -370,415 +223,304 @@ button.admin-filtr-pill.is-active {
 <section class="karta admin-sekce-karta">
     <span class="dash-kicker">Přístupy a oprávnění</span>
     <h2 class="priatele-nadpis-karty">Správa uživatelů a rolí v čase</h2>
-    <p class="napoveda">Změna role se uloží s časovým razítkem a platí od aktuálního okamžiku.</p>
+    <p class="napoveda">Přidání nebo odebrání role se uloží s časovým razítkem a platí od teď. Uživatel může mít více rolí (např. admin i athlete), ale vždy mu musí zůstat alespoň jedna role.</p>
 
-    {% if uzivatele %}
-        <div class="admin-filtr-box">
-            <input type="search"
-                   id="admin-uzivatele-hledani"
-                   class="admin-filtr-input"
-                   placeholder="Hledat podle jména, e-mailu nebo #ID...">
-            <div class="admin-role-filtry" role="group" aria-label="Filtrovat podle role">
-                <button type="button" class="admin-filtr-pill is-active" data-role-filter="all">Všichni</button>
-                <button type="button" class="admin-filtr-pill" data-role-filter="admin">admin</button>
-                <button type="button" class="admin-filtr-pill" data-role-filter="athlete">athlete</button>
-            </div>
+    <div class="admin-uzivatele-filtry">
+        <input type="text"
+               id="admin-user-search"
+               class="admin-uzivatele-hledani"
+               placeholder="Hledat uživatele podle jména, e-mailu nebo #ID...">
+
+        <div class="admin-role-filtry" role="group" aria-label="Filtr uživatelů podle role">
+            <button type="button" class="admin-filtr-pilulka aktivni" data-role-filter="ALL">Všichni</button>
+            <button type="button" class="admin-filtr-pilulka" data-role-filter="admin">admin</button>
+            <button type="button" class="admin-filtr-pilulka" data-role-filter="athlete">athlete</button>
         </div>
+    </div>
 
-        <div class="tabulka-obal admin-desktop-tabulka">
-            <table class="edit-cviky-tabulka">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Uživatel</th>
-                        <th>E-mail</th>
-                        <th>Aktuální role</th>
-                        <th>Změna role (platí od teď)</th>
+    <p id="admin-user-empty" class="napoveda skryto">Žádný uživatel neodpovídá zadanému filtru.</p>
+
+    <!-- PC / ŠIROKÝ DISPLEJ: TABULKA -->
+    <div class="tabulka-obal admin-desktop-tabulka">
+        <table class="edit-cviky-tabulka">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Uživatel</th>
+                    <th>E-mail</th>
+                    <th>Aktuální role</th>
+                    <th>Přidat roli (platí od teď)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in uzivatele %}
+                    <tr class="admin-user-item"
+                        data-search="{{ ('#' ~ u.id ~ ' ' ~ u.username ~ ' ' ~ u.email) | lower }}"
+                        data-roles="{{ (u.roles or []) | join(',') }}">
+                        <td><strong>#{{ u.id }}</strong></td>
+                        <td><strong>{{ u.username }}</strong></td>
+                        <td>{{ u.email }}</td>
+                        <td>
+                            <div class="admin-role-pilulky">
+                                {% for r in u.roles %}
+                                    <span class="admin-role-pill admin-role-pill-box {% if r == 'admin' %}je-admin{% endif %}">
+                                        <span>{{ r }}</span>
+                                        <form method="post" action="/admin/users/{{ u.id }}/role/remove" class="inline-form">
+                                            <input type="hidden" name="role_code" value="{{ r }}">
+                                            <button type="submit"
+                                                    class="admin-role-remove-btn"
+                                                    title="{% if (u.roles | length) <= 1 %}Poslední roli nelze odebrat{% else %}Odebrat roli {{ r }}{% endif %}"
+                                                    {% if (u.roles | length) <= 1 %}disabled{% endif %}>&times;</button>
+                                        </form>
+                                    </span>
+                                {% else %}
+                                    <span class="dash-pilulka-stav volno">žádná</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td>
+                            <form method="post" action="/admin/users/{{ u.id }}/role/add" class="inline-form admin-role-form">
+                                <select name="role_code" class="admin-role-select">
+                                    <option value="athlete" {% if "athlete" not in u.roles %}selected{% endif %}>athlete</option>
+                                    <option value="admin" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>admin</option>
+                                </select>
+                                <button type="submit" class="tlacitko tlacitko-maly">+ Přidat roli</button>
+                            </form>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    {% for u in uzivatele %}
-                        <tr data-admin-row
-                            data-search-text="{{ (u.username ~ ' ' ~ u.email ~ ' #' ~ u.id ~ ' ' ~ u.id) | lower }}"
-                            data-roles="{{ (u.roles or []) | join(',') | lower }}">
-                            <td><strong>#{{ u.id }}</strong></td>
-                            <td><strong>{{ u.username }}</strong></td>
-                            <td>{{ u.email }}</td>
-                            <td>
-                                <div class="admin-role-pilulky">
-                                    {% for r in u.roles %}
-                                        <span class="admin-role-pill {% if r == 'admin' %}je-admin{% endif %}">{{ r }}</span>
-                                    {% else %}
-                                        <span class="dash-pilulka-stav volno">žádná</span>
-                                    {% endfor %}
-                                </div>
-                            </td>
-                            <td>
-                                <form method="post" action="/admin/users/{{ u.id }}/role" class="inline-form admin-role-form">
-                                    <select name="role_code" class="admin-role-select">
-                                        <option value="athlete" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>athlete</option>
-                                        <option value="admin" {% if "admin" in u.roles %}selected{% endif %}>admin</option>
-                                    </select>
-                                    <button type="submit" class="tlacitko tlacitko-maly">Uložit roli</button>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- MOBIL: PŘEHLEDNÉ KARTY UŽIVATELŮ -->
+    <div class="admin-mobil-uzivatele">
+        {% for u in uzivatele %}
+            <article class="admin-mobil-karta admin-user-item"
+                     data-search="{{ ('#' ~ u.id ~ ' ' ~ u.username ~ ' ' ~ u.email) | lower }}"
+                     data-roles="{{ (u.roles or []) | join(',') }}">
+                <div class="admin-mobil-hlavicka">
+                    <strong>{{ u.username }}</strong>
+                    <span class="dash-zamereni-stit">#{{ u.id }}</span>
+                </div>
+                <div class="admin-mobil-email">{{ u.email }}</div>
+
+                <div class="admin-mobil-role-radek">
+                    <div class="admin-role-pilulky">
+                        {% for r in u.roles %}
+                            <span class="admin-role-pill admin-role-pill-box {% if r == 'admin' %}je-admin{% endif %}">
+                                <span>{{ r }}</span>
+                                <form method="post" action="/admin/users/{{ u.id }}/role/remove" class="inline-form">
+                                    <input type="hidden" name="role_code" value="{{ r }}">
+                                    <button type="submit"
+                                            class="admin-role-remove-btn"
+                                            title="{% if (u.roles | length) <= 1 %}Poslední roli nelze odebrat{% else %}Odebrat roli {{ r }}{% endif %}"
+                                            {% if (u.roles | length) <= 1 %}disabled{% endif %}>&times;</button>
                                 </form>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="admin-mobil-obal">
-            <label class="inline-label" for="admin-custom-trigger-btn"><strong>Vyber účet ke správě</strong></label>
-            <div class="admin-custom-dropdown" id="admin-custom-dropdown">
-                <button type="button"
-                        class="admin-custom-trigger"
-                        id="admin-custom-trigger-btn"
-                        aria-expanded="false">
-                    <span class="admin-custom-trigger-hlavni">
-                        <span class="admin-custom-id" id="admin-trigger-id">#{{ uzivatele[0].id }}</span>
-                        <span class="admin-custom-nazev" id="admin-trigger-nazev">{{ uzivatele[0].username }}</span>
-                    </span>
-                    <span class="admin-custom-sipka" aria-hidden="true">&#9660;</span>
-                </button>
-
-                <div class="admin-custom-menu" role="listbox">
-                    {% for u in uzivatele %}
-                        {% set role_txt = ", ".join(u.roles) if u.roles else "žádná" %}
-                        <button type="button"
-                                class="admin-custom-option {% if loop.first %}is-active{% endif %}"
-                                data-admin-option="{{ loop.index0 }}"
-                                data-admin-id="#{{ u.id }}"
-                                data-admin-label="{{ u.username }}"
-                                data-search-text="{{ (u.username ~ ' ' ~ u.email ~ ' #' ~ u.id ~ ' ' ~ u.id) | lower }}"
-                                data-roles="{{ (u.roles or []) | join(',') | lower }}">
-                            <span class="admin-custom-option-levy">
-                                <span class="admin-custom-option-badge">#{{ u.id }}</span>
-                                <span>{{ u.username }}</span>
                             </span>
-                            <span class="admin-custom-option-role">{{ role_txt }}</span>
-                        </button>
-                    {% endfor %}
-                </div>
-            </div>
-
-            {% for u in uzivatele %}
-                <div class="admin-mobil-detail {% if not loop.first %}skryto{% endif %}" data-admin-panel="{{ loop.index0 }}">
-                    <div class="admin-mobil-hlavicka">
-                        <strong>{{ u.username }}</strong>
-                        <span class="dash-zamereni-stit">#{{ u.id }}</span>
+                        {% else %}
+                            <span class="dash-pilulka-stav volno">žádná</span>
+                        {% endfor %}
                     </div>
-                    <div class="admin-mobil-email">{{ u.email }}</div>
 
-                    <div class="admin-mobil-role-radek">
-                        <div class="admin-role-pilulky">
-                            {% for r in u.roles %}
-                                <span class="admin-role-pill {% if r == 'admin' %}je-admin{% endif %}">{{ r }}</span>
-                            {% else %}
-                                <span class="dash-pilulka-stav volno">žádná</span>
-                            {% endfor %}
-                        </div>
-
-                        <form method="post" action="/admin/users/{{ u.id }}/role" class="admin-mobil-form">
-                            <select name="role_code" class="admin-role-select">
-                                <option value="athlete" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>athlete</option>
-                                <option value="admin" {% if "admin" in u.roles %}selected{% endif %}>admin</option>
-                            </select>
-                            <button type="submit" class="tlacitko tlacitko-maly">Uložit roli</button>
-                        </form>
-                    </div>
+                    <form method="post" action="/admin/users/{{ u.id }}/role/add" class="admin-mobil-form">
+                        <select name="role_code" class="admin-role-select">
+                            <option value="athlete" {% if "athlete" not in u.roles %}selected{% endif %}>athlete</option>
+                            <option value="admin" {% if "athlete" in u.roles and "admin" not in u.roles %}selected{% endif %}>admin</option>
+                        </select>
+                        <button type="submit" class="tlacitko tlacitko-maly">+ Přidat roli</button>
+                    </form>
                 </div>
-            {% endfor %}
-        </div>
-
-        <p class="napoveda skryto" id="admin-filtr-prazdne">Žádný účet neodpovídá zadanému hledání nebo filtru role.</p>
-    {% endif %}
+            </article>
+        {% endfor %}
+    </div>
 </section>
 
-<!-- PŘIDÁNÍ NOVÉHO GLOBÁLNÍHO CVIKU -->
-<section class="karta edit-akcni-karta odsazeny-blok">
-    <span class="dash-kicker">Nová globální položka</span>
-    <h2 class="priatele-nadpis-karty">Přidat cvik do globálního katalogu</h2>
-    <p class="napoveda">Přidaný globální cvik bude dostupný všem sportovcům při tvorbě i úpravě tréninků.</p>
+<!-- DVA SLOUPCE: PŘIDÁNÍ CVIKU + KATALOG CVIKŮ -->
+<div class="dva-sloupce odsazeny-blok">
+    <section class="karta edit-akcni-karta">
+        <span class="dash-kicker">Nová položka</span>
+        <h2 class="priatele-nadpis-karty">Přidat cvik do globálního katalogu</h2>
+        <p class="napoveda">Přidaný cvik bude dostupný všem sportovcům při tvorbě i úpravě tréninků.</p>
 
-    <form method="post" action="/admin/exercises" class="formular edit-form-plny">
-        <div class="edit-dvojice-poli">
+        <form method="post" action="/admin/exercises" class="formular edit-form-plny">
             <div class="pole">
                 <label for="admin-ex-name">Název cviku</label>
                 <input id="admin-ex-name" name="name" type="text" placeholder="Např. Hack Squat" required>
             </div>
 
-            <div class="pole">
-                <label for="admin-ex-muscle">Svalová partie</label>
-                <select id="admin-ex-muscle" name="muscle_group" required>
-                    <option value="Chest">Chest</option>
-                    <option value="Back">Back</option>
-                    <option value="Legs">Legs</option>
-                    <option value="Shoulders">Shoulders</option>
-                    <option value="Arms">Arms</option>
-                    <option value="Core">Core</option>
-                </select>
-            </div>
-        </div>
+            <div class="edit-dvojice-poli">
+                <div class="pole">
+                    <label for="admin-ex-muscle">Svalová partie</label>
+                    <select id="admin-ex-muscle" name="muscle_group" required>
+                        <option value="Chest">Chest</option>
+                        <option value="Back">Back</option>
+                        <option value="Legs">Legs</option>
+                        <option value="Shoulders">Shoulders</option>
+                        <option value="Arms">Arms</option>
+                        <option value="Core">Core</option>
+                    </select>
+                </div>
 
-        <div class="edit-dvojice-poli">
-            <div class="pole">
-                <label for="admin-ex-equipment">Typ náčiní</label>
-                <select id="admin-ex-equipment" name="equipment_type">
-                    <option value="barbell">Osa / velká činka (kotouče)</option>
-                    <option value="dumbbell">Jednoručky / stroj / kladka</option>
-                    <option value="bodyweight">Vlastní váha</option>
-                </select>
+                <div class="pole">
+                    <label for="admin-ex-equipment">Typ náčiní</label>
+                    <select id="admin-ex-equipment" name="equipment_type">
+                        <option value="barbell">Osa / velká činka (kotouče)</option>
+                        <option value="dumbbell">Jednoručky / stroj / kladka</option>
+                        <option value="bodyweight">Vlastní váha</option>
+                    </select>
+                </div>
             </div>
 
             <div class="pole">
                 <label for="admin-ex-desc">Popis cviku</label>
                 <input id="admin-ex-desc" name="description" type="text" placeholder="Krátký popis provedení">
             </div>
-        </div>
 
-        <button type="submit" class="tlacitko">+ Přidat globální cvik</button>
-    </form>
-</section>
+            <button type="submit" class="tlacitko">+ Přidat cvik</button>
+        </form>
+    </section>
 
-<!-- SPRÁVA A FILTROVÁNÍ VŠECH CVIKŮ (GLOBÁLNÍ + UŽIVATELSKÉ) -->
-<section class="karta edit-akcni-karta odsazeny-blok">
-    <span class="dash-kicker">Databáze cviků a autorství</span>
-    <h2 class="priatele-nadpis-karty">Správa katalogu cviků ({{ cviky | length }})</h2>
-    <p class="napoveda">Filtruj cviky podle autora, viditelnosti nebo partie. Můžeš upravovat názvy, partie, povýšit soukromý cvik na globální nebo cviky mazat.</p>
+    <section class="karta edit-akcni-karta">
+        <span class="dash-kicker">Databáze cviků</span>
+        <h2 class="priatele-nadpis-karty">Správa katalogu cviků ({{ cviky | length }})</h2>
 
-    <form method="get" action="/admin" class="admin-filtr-mrizka">
-        <div class="pole">
-            <label for="filtr-q">Hledat název nebo autora</label>
-            <input id="filtr-q" name="q" type="text" value="{{ filtr_q }}" placeholder="Např. testcvik nebo Host1">
-        </div>
+        <form method="get" action="/admin" class="admin-ex-filtr-form">
+            <input type="text"
+                   name="q"
+                   value="{{ filtr_q or '' }}"
+                   placeholder="Hledat cvik...">
 
-        <div class="pole">
-            <label for="filtr-author">Autor / Typ cviku</label>
-            <select id="filtr-author" name="author">
-                <option value="ALL" {% if filtr_author == 'ALL' %}selected{% endif %}>Všechny cviky</option>
-                <option value="GLOBAL" {% if filtr_author == 'GLOBAL' %}selected{% endif %}>Pouze globální</option>
-                <option value="CUSTOM" {% if filtr_author == 'CUSTOM' %}selected{% endif %}>Pouze soukromé (uživatelské)</option>
-                {% for a in autori %}
-                    <option value="{{ a.id }}" {% if filtr_author == (a.id | string) %}selected{% endif %}>Autor: {{ a.username }}</option>
+            <select name="author" aria-label="Filtr podle autora">
+                <option value="ALL" {% if (filtr_autor or 'ALL') == 'ALL' %}selected{% endif %}>Všichni autoři / zdroje</option>
+                <option value="CUSTOM" {% if filtr_autor == 'CUSTOM' %}selected{% endif %}>Pouze soukromé (uživatelské)</option>
+                <option value="GLOBAL" {% if filtr_autor == 'GLOBAL' %}selected{% endif %}>Pouze globální / systémové</option>
+                {% for u in uzivatele %}
+                    <option value="{{ u.id }}" {% if filtr_autor == (u.id | string) %}selected{% endif %}>
+                        Autor: {{ u.username }}
+                    </option>
                 {% endfor %}
             </select>
-        </div>
 
-        <div class="pole">
-            <label for="filtr-partie">Svalová partie</label>
-            <select id="filtr-partie" name="muscle_group">
-                <option value="ALL" {% if filtr_partie == 'ALL' %}selected{% endif %}>Všechny partie</option>
+            <select name="muscle_group" aria-label="Filtr podle svalové partie">
+                <option value="ALL" {% if (filtr_partie or 'ALL') == 'ALL' %}selected{% endif %}>Všechny partie</option>
                 {% for partie in ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'] %}
                     <option value="{{ partie }}" {% if filtr_partie == partie %}selected{% endif %}>{{ partie }}</option>
                 {% endfor %}
             </select>
-        </div>
 
-        <div class="dash-sablona-akce">
             <button type="submit" class="tlacitko tlacitko-maly">Filtrovat</button>
-            <a href="/admin" class="tlacitko tlacitko-sekundarni tlacitko-maly">Reset</a>
-        </div>
-    </form>
+            {% if (filtr_q or '') or ((filtr_autor or 'ALL') != 'ALL') or ((filtr_partie or 'ALL') != 'ALL') %}
+                <a href="/admin" class="tlacitko tlacitko-sekundarni tlacitko-maly">Reset</a>
+            {% endif %}
+        </form>
 
-    {% if cviky %}
-        <div>
-            {% for c in cviky %}
-                {% set eq = c.equipment_type or 'barbell' %}
-                {% set je_global = (c.is_global is none) or (c.is_global == 1) %}
-                <article class="admin-cvik-karta">
-                    <div class="admin-cvik-hlavicka">
-                        <div class="admin-cvik-odznaky">
-                            <strong>{{ c.name }}</strong>
-                            <span class="admin-katalog-partie">{{ c.muscle_group }}</span>
-                            <span class="admin-eq-pill eq-{{ eq }}">
-                                {% if eq == 'barbell' %}Osa{% elif eq == 'dumbbell' %}Činka / stroj{% else %}Vlastní váha{% endif %}
-                            </span>
-                            {% if je_global %}
-                                <span class="admin-autor-pill admin-stav-global">Globální</span>
-                            {% else %}
-                                <span class="admin-autor-pill admin-stav-soukromy">Soukromý</span>
-                            {% endif %}
-                            <span class="admin-autor-pill">
-                                Autor: {{ c.author_username if c.author_username else "Systém" }}
-                            </span>
+        {% if cviky %}
+            <ul class="admin-katalog-seznam">
+                {% for c in cviky %}
+                    {% set eq = c.equipment_type or 'barbell' %}
+                    {% set je_globalni = (c.is_global | int) == 1 %}
+                    <li class="admin-katalog-radek" style="flex-direction: column; align-items: stretch;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <div>
+                                <strong>{{ c.name }}</strong>
+                                <span class="admin-katalog-partie">{{ c.muscle_group }} &middot; Autor: {{ c.author_username or 'Systém' }}</span>
+                            </div>
+                            <div class="admin-cvik-odznaky">
+                                <span class="admin-zdroj-pill {% if not je_globalni %}soukromy{% endif %}">
+                                    {{ 'Globální' if je_globalni else 'Soukromý' }}
+                                </span>
+                                <span class="admin-eq-pill eq-{{ eq }}">
+                                    {% if eq == 'barbell' %}
+                                        Osa
+                                    {% elif eq == 'dumbbell' %}
+                                        Činka / stroj
+                                    {% else %}
+                                        Vlastní váha
+                                    {% endif %}
+                                </span>
+                            </div>
                         </div>
 
-                        <form method="post"
-                              action="/admin/exercises/{{ c.id }}/delete"
-                              class="inline-form"
-                              onsubmit="return confirm('Opravdu chcete smazat cvik {{ c.name }}?');">
-                            <button type="submit" class="tlacitko tlacitko-maly edit-btn-odebrat">Smazat</button>
-                        </form>
-                    </div>
+                        <div class="admin-cvik-akce">
+                            <form method="post"
+                                  action="/admin/exercises/{{ c.id }}/delete"
+                                  class="inline-form"
+                                  onsubmit="return confirm('Opravdu smazat cvik {{ c.name }}?');">
+                                <button type="submit" class="tlacitko tlacitko-maly edit-btn-odebrat">Smazat</button>
+                            </form>
 
-                    {% if c.description %}
-                        <p class="napoveda" style="margin: 4px 0 0 0;">{{ c.description }}</p>
-                    {% endif %}
-
-                    <details class="admin-edit-details">
-                        <summary>Upravit cvik</summary>
-                        <form method="post" action="/admin/exercises/{{ c.id }}/update">
-                            <div class="admin-edit-grid">
-                                <input type="text" name="name" value="{{ c.name }}" required placeholder="Název cviku">
-
-                                <select name="muscle_group" required>
-                                    {% for partie in ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'] %}
-                                        <option value="{{ partie }}" {% if c.muscle_group == partie %}selected{% endif %}>{{ partie }}</option>
-                                    {% endfor %}
-                                </select>
-
-                                <select name="equipment_type">
-                                    <option value="barbell" {% if eq == 'barbell' %}selected{% endif %}>Osa / velká činka</option>
-                                    <option value="dumbbell" {% if eq == 'dumbbell' %}selected{% endif %}>Jednoručky / stroj</option>
-                                    <option value="bodyweight" {% if eq == 'bodyweight' %}selected{% endif %}>Vlastní váha</option>
-                                </select>
-
-                                <select name="is_global">
-                                    <option value="1" {% if je_global %}selected{% endif %}>Globální (všichni)</option>
-                                    <option value="0" {% if not je_global %}selected{% endif %}>Soukromý (jen autor)</option>
-                                </select>
-                            </div>
-
-                            <div class="admin-edit-spodek">
-                                <input type="text" name="description" value="{{ c.description or '' }}" placeholder="Popis cviku">
-                                <button type="submit" class="tlacitko tlacitko-maly">Uložit změny</button>
-                            </div>
-                        </form>
-                    </details>
-                </article>
-            {% endfor %}
-        </div>
-    {% else %}
-        <p class="napoveda">Zvolenému filtru neodpovídá žádný cvik.</p>
-    {% endif %}
-</section>
+                            <details style="flex: 1 1 100%;">
+                                <summary style="cursor: pointer; font-size: 0.84rem; font-weight: 600;">Upravit cvik</summary>
+                                <form method="post" action="/admin/exercises/{{ c.id }}/update" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;">
+                                    <input type="text" name="name" value="{{ c.name }}" required>
+                                    <select name="muscle_group" required>
+                                        {% for partie in ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'] %}
+                                            <option value="{{ partie }}" {% if c.muscle_group == partie %}selected{% endif %}>{{ partie }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <select name="equipment_type">
+                                        <option value="barbell" {% if eq == 'barbell' %}selected{% endif %}>Osa / velká činka</option>
+                                        <option value="dumbbell" {% if eq == 'dumbbell' %}selected{% endif %}>Jednoručky / stroj</option>
+                                        <option value="bodyweight" {% if eq == 'bodyweight' %}selected{% endif %}>Vlastní váha</option>
+                                    </select>
+                                    <select name="is_global">
+                                        <option value="1" {% if je_globalni %}selected{% endif %}>Globální (všichni)</option>
+                                        <option value="0" {% if not je_globalni %}selected{% endif %}>Soukromý</option>
+                                    </select>
+                                    <input type="text" name="description" value="{{ c.description or '' }}" placeholder="Popis cviku">
+                                    <button type="submit" class="tlacitko tlacitko-maly">Uložit změny</button>
+                                </form>
+                            </details>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="napoveda">Žádné cviky neodpovídají zvolenému filtru.</p>
+        {% endif %}
+    </section>
+</div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-    const dropdown = document.getElementById("admin-custom-dropdown");
-    const triggerBtn = document.getElementById("admin-custom-trigger-btn");
-    const triggerId = document.getElementById("admin-trigger-id");
-    const triggerNazev = document.getElementById("admin-trigger-nazev");
-    const searchInput = document.getElementById("admin-uzivatele-hledani");
-    const roleFilterBtns = document.querySelectorAll("[data-role-filter]");
-    const emptyMsg = document.getElementById("admin-filtr-prazdne");
-    const tableRows = Array.from(document.querySelectorAll("[data-admin-row]"));
-    const options = Array.from(document.querySelectorAll("[data-admin-option]"));
-    const panels = Array.from(document.querySelectorAll("[data-admin-panel]"));
+(() => {
+    const searchInput = document.getElementById("admin-user-search");
+    const roleButtons = Array.from(document.querySelectorAll(".admin-filtr-pilulka"));
+    const items = Array.from(document.querySelectorAll(".admin-user-item"));
+    const emptyMsg = document.getElementById("admin-user-empty");
+    if (!items.length) return;
 
-    let activeRole = "all";
+    let activeRole = "ALL";
 
-    const selectUser = (idxStr) => {
-        const targetVal = String(idxStr);
-        options.forEach((opt) => {
-            const active = opt.getAttribute("data-admin-option") === targetVal && !opt.classList.contains("skryto");
-            opt.classList.toggle("is-active", active);
-            if (active) {
-                if (triggerId) triggerId.textContent = opt.getAttribute("data-admin-id") || "";
-                if (triggerNazev) triggerNazev.textContent = opt.getAttribute("data-admin-label") || "";
-            }
+    function applyUserFilter() {
+        const query = (searchInput?.value || "").trim().toLowerCase();
+        let visibleCount = 0;
+
+        items.forEach((el) => {
+            const haystack = (el.dataset.search || "").toLowerCase();
+            const roles = (el.dataset.roles || "").split(",").filter(Boolean);
+            const matchesQuery = !query || haystack.includes(query);
+            const matchesRole = activeRole === "ALL" || roles.includes(activeRole);
+            const show = matchesQuery && matchesRole;
+
+            el.classList.toggle("skryto", !show);
+            if (show) visibleCount += 1;
         });
-        panels.forEach((p) => {
-            p.classList.toggle("skryto", p.getAttribute("data-admin-panel") !== targetVal);
-        });
-    };
-
-    const matchesFilter = (haystack, rolesCsv, q) => {
-        const rolesList = (rolesCsv || "").split(",").filter(Boolean);
-        const matchesQuery = !q || (haystack || "").includes(q);
-        const matchesRole = activeRole === "all" || rolesList.includes(activeRole);
-        return matchesQuery && matchesRole;
-    };
-
-    const applyFilters = (autoPickFirst = true) => {
-        const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
-        let visibleTableCount = 0;
-        const matchingMobile = [];
-
-        tableRows.forEach((row) => {
-            const visible = matchesFilter(
-                row.getAttribute("data-search-text"),
-                row.getAttribute("data-roles"),
-                q
-            );
-            row.classList.toggle("skryto", !visible);
-            if (visible) visibleTableCount += 1;
-        });
-
-        options.forEach((opt) => {
-            const visible = matchesFilter(
-                opt.getAttribute("data-search-text"),
-                opt.getAttribute("data-roles"),
-                q
-            );
-            opt.classList.toggle("skryto", !visible);
-            if (visible) matchingMobile.push(opt);
-        });
-
-        const isMobile = window.innerWidth <= 768;
-        const hasAnyVisible = isMobile ? matchingMobile.length > 0 : visibleTableCount > 0;
 
         if (emptyMsg) {
-            emptyMsg.classList.toggle("skryto", hasAnyVisible);
+            emptyMsg.classList.toggle("skryto", visibleCount > 0);
         }
-        if (dropdown) {
-            dropdown.classList.toggle("skryto", matchingMobile.length === 0);
-        }
-
-        if (matchingMobile.length === 0) {
-            panels.forEach((p) => p.classList.add("skryto"));
-            return;
-        }
-
-        const currentActive = options.find((o) => o.classList.contains("is-active") && !o.classList.contains("skryto"));
-        if (autoPickFirst || !currentActive) {
-            selectUser(matchingMobile[0].getAttribute("data-admin-option"));
-        } else {
-            selectUser(currentActive.getAttribute("data-admin-option"));
-        }
-    };
-
-    if (searchInput) {
-        searchInput.addEventListener("input", () => applyFilters(true));
     }
 
-    roleFilterBtns.forEach((btn) => {
+    searchInput?.addEventListener("input", applyUserFilter);
+
+    roleButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
-            activeRole = btn.getAttribute("data-role-filter") || "all";
-            roleFilterBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
-            applyFilters(true);
+            activeRole = btn.dataset.roleFilter || "ALL";
+            roleButtons.forEach((b) => b.classList.toggle("aktivni", b === btn));
+            applyUserFilter();
         });
     });
-
-    window.addEventListener("resize", () => applyFilters(false));
-
-    if (options.length > 0 || tableRows.length > 0) {
-        applyFilters(true);
-    }
-
-    if (dropdown && triggerBtn) {
-        triggerBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isOpen = dropdown.classList.toggle("is-open");
-            triggerBtn.setAttribute("aria-expanded", String(isOpen));
-        });
-
-        options.forEach((opt) => {
-            opt.addEventListener("click", () => {
-                selectUser(opt.getAttribute("data-admin-option"));
-                dropdown.classList.remove("is-open");
-                triggerBtn.setAttribute("aria-expanded", "false");
-            });
-        });
-
-        document.addEventListener("click", (e) => {
-            if (!dropdown.contains(e.target)) {
-                dropdown.classList.remove("is-open");
-                triggerBtn.setAttribute("aria-expanded", "false");
-            }
-        });
-    }
-});
+})();
 </script>
 {% endblock %}

@@ -2,6 +2,11 @@ import sqlite3
 from typing import Optional
 
 
+def _ma_sloupec(db: sqlite3.Connection, tabulka: str, sloupec: str) -> bool:
+    cols = [r[1] for r in db.execute(f"PRAGMA table_info({tabulka})").fetchall()]
+    return sloupec in cols
+
+
 def vsechny_cviky(
     db: sqlite3.Connection,
     svalova_partie: Optional[str] = None,
@@ -10,63 +15,58 @@ def vsechny_cviky(
     author_filter: Optional[str] = None,
     search: Optional[str] = None,
 ) -> list[dict]:
-    """
-    Vrátí cviky viditelné pro daný kontext včetně jména autora (author_username):
-    - admin vidí všechny cviky a může filtrovat podle autora, typu (globální/soukromé), partie i názvu,
-    - přihlášený běžný uživatel vidí globální cviky (is_global = 1) a své vlastní soukromé cviky,
-    - nepřihlášený uživatel vidí pouze globální cviky.
-    """
+    """Vrátí cviky z katalogu s podporou filtrování podle partie, autora, viditelnosti a hledání."""
+    has_eq = _ma_sloupec(db, "exercises", "equipment_type")
+    has_global = _ma_sloupec(db, "exercises", "is_global")
+    has_author = _ma_sloupec(db, "exercises", "created_by_user_id")
+
+    select_parts = [
+        "e.id",
+        "e.name",
+        "e.muscle_group",
+        "e.description",
+        "e.is_weighted",
+        "COALESCE(e.equipment_type, 'barbell') AS equipment_type" if has_eq else "'barbell' AS equipment_type",
+        "COALESCE(e.is_global, 1) AS is_global" if has_global else "1 AS is_global",
+        "e.created_by_user_id" if has_author else "NULL AS created_by_user_id",
+        "COALESCE(u.username, 'Systém') AS author_username" if has_author else "'Systém' AS author_username",
+    ]
+
+    from_sql = "FROM exercises e"
+    if has_author:
+        from_sql += " LEFT JOIN users u ON u.id = e.created_by_user_id"
+
     podminky: list[str] = []
     parametry: list[object] = []
 
-    if not is_admin:
+    if not is_admin and has_global and has_author:
         if user_id is not None:
             podminky.append("(COALESCE(e.is_global, 1) = 1 OR e.created_by_user_id = ?)")
-            parametry.append(user_id)
+            parametry.append(int(user_id))
         else:
             podminky.append("COALESCE(e.is_global, 1) = 1")
-    else:
-        clean_author = (author_filter or "ALL").strip()
-        if clean_author == "GLOBAL":
+    elif is_admin and author_filter and author_filter != "ALL":
+        if author_filter == "GLOBAL" and has_global:
             podminky.append("COALESCE(e.is_global, 1) = 1")
-        elif clean_author == "CUSTOM":
+        elif author_filter == "CUSTOM" and has_global:
             podminky.append("COALESCE(e.is_global, 1) = 0")
-        elif clean_author.isdigit():
+        elif str(author_filter).isdigit() and has_author:
             podminky.append("e.created_by_user_id = ?")
-            parametry.append(int(clean_author))
+            parametry.append(int(author_filter))
 
     if svalova_partie and svalova_partie != "ALL":
         podminky.append("e.muscle_group = ?")
         parametry.append(svalova_partie)
 
     if search and search.strip():
-        podminky.append("(LOWER(e.name) LIKE ? OR LOWER(COALESCE(u.username, '')) LIKE ?)")
         vzor = f"%{search.strip().lower()}%"
+        podminky.append("(LOWER(e.name) LIKE ? OR LOWER(COALESCE(e.description, '')) LIKE ?)")
         parametry.extend([vzor, vzor])
 
-    where_sql = f"WHERE {' AND '.join(podminky)}" if podminky else ""
-    return db.execute(
-        f"""
-        SELECT e.*, u.username AS author_username
-        FROM exercises e
-        LEFT JOIN users u ON u.id = e.created_by_user_id
-        {where_sql}
-        ORDER BY COALESCE(e.is_global, 1) DESC, e.muscle_group ASC, e.name ASC
-        """,
-        parametry,
-    ).fetchall()
-
-
-def autori_cviku(db: sqlite3.Connection) -> list[dict]:
-    """Vrátí seznam uživatelů, kteří vytvořili alespoň jeden cvik (pro admin filtr)."""
-    return db.execute(
-        """
-        SELECT DISTINCT u.id, u.username
-        FROM exercises e
-        JOIN users u ON u.id = e.created_by_user_id
-        ORDER BY u.username ASC
-        """
-    ).fetchall()
+    where_sql = (" WHERE " + " AND ".join(podminky)) if podminky else ""
+    sql = f"SELECT {', '.join(select_parts)} {from_sql}{where_sql} ORDER BY e.muscle_group, e.name"
+    rows = db.execute(sql, parametry).fetchall()
+    return [dict(r) for r in rows]
 
 
 def vytvor_cvik(
@@ -76,33 +76,39 @@ def vytvor_cvik(
     description: str = "",
     is_weighted: int = 1,
     equipment_type: str = "barbell",
-    is_global: int = 0,
+    is_global: int = 1,
     created_by_user_id: Optional[int] = None,
-) -> dict:
-    """Vytvoří nový globální (pouze admin) nebo soukromý uživatelský cvik."""
-    clean_name = name.strip()
-    clean_muscle = muscle_group.strip()
-    clean_desc = description.strip()
-    clean_eq = equipment_type if equipment_type in ("barbell", "dumbbell", "bodyweight") else "barbell"
-    global_flag = 1 if is_global else 0
-    weighted_flag = 0 if clean_eq == "bodyweight" else (1 if is_weighted else 0)
+) -> int:
+    """Vloží nový cvik do katalogu."""
+    has_eq = _ma_sloupec(db, "exercises", "equipment_type")
+    has_global = _ma_sloupec(db, "exercises", "is_global")
+    has_author = _ma_sloupec(db, "exercises", "created_by_user_id")
 
-    if global_flag == 1:
-        existujici = db.execute(
-            "SELECT * FROM exercises WHERE LOWER(name) = LOWER(?) AND COALESCE(is_global, 1) = 1",
-            (clean_name,),
-        ).fetchone()
-        if existujici:
-            return existujici
+    sloupce = ["name", "muscle_group", "description", "is_weighted"]
+    hodnoty: list[object] = [
+        name.strip(),
+        muscle_group.strip(),
+        description.strip(),
+        1 if is_weighted else 0,
+    ]
 
+    if has_eq:
+        sloupce.append("equipment_type")
+        hodnoty.append(equipment_type or "barbell")
+    if has_global:
+        sloupce.append("is_global")
+        hodnoty.append(1 if is_global else 0)
+    if has_author:
+        sloupce.append("created_by_user_id")
+        hodnoty.append(created_by_user_id)
+
+    placeholders = ", ".join("?" for _ in sloupce)
     cur = db.execute(
-        """
-        INSERT INTO exercises (name, muscle_group, description, is_weighted, equipment_type, is_global, created_by_user_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        """,
-        (clean_name, clean_muscle, clean_desc, weighted_flag, clean_eq, global_flag, created_by_user_id),
+        f"INSERT INTO exercises ({', '.join(sloupce)}) VALUES ({placeholders})",
+        hodnoty,
     )
-    return db.execute("SELECT * FROM exercises WHERE id = ?", (cur.lastrowid,)).fetchone()
+    db.commit()
+    return int(cur.lastrowid)
 
 
 def uprav_cvik(
@@ -113,150 +119,84 @@ def uprav_cvik(
     description: str = "",
     equipment_type: str = "barbell",
     is_global: Optional[int] = None,
-) -> tuple[bool, str]:
-    """Upraví libovolný cvik v katalogu (určeno pro admin roli)."""
-    clean_name = name.strip()
-    clean_muscle = muscle_group.strip()
-    clean_desc = description.strip()
-    clean_eq = equipment_type if equipment_type in ("barbell", "dumbbell", "bodyweight") else "barbell"
-    weighted_flag = 0 if clean_eq == "bodyweight" else 1
+) -> bool:
+    """Upraví existující cvik v katalogu."""
+    existuje = db.execute("SELECT id FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
+    if not existuje:
+        return False
 
-    if len(clean_name) < 2 or not clean_muscle:
-        return False, "Název cviku musí mít alespoň 2 znaky."
+    set_casti = ["name = ?", "muscle_group = ?", "description = ?", "is_weighted = ?"]
+    params: list[object] = [
+        name.strip(),
+        muscle_group.strip(),
+        description.strip(),
+        0 if equipment_type == "bodyweight" else 1,
+    ]
 
-    existujici = db.execute("SELECT * FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
-    if not existujici:
-        return False, "Cvik nebyl nalezen."
+    if _ma_sloupec(db, "exercises", "equipment_type"):
+        set_casti.append("equipment_type = ?")
+        params.append(equipment_type or "barbell")
 
-    novy_global = existujici["is_global"] if is_global is None else (1 if is_global else 0)
+    if is_global is not None and _ma_sloupec(db, "exercises", "is_global"):
+        set_casti.append("is_global = ?")
+        params.append(1 if is_global else 0)
 
-    try:
-        db.execute(
-            """
-            UPDATE exercises
-            SET name = ?, muscle_group = ?, description = ?, is_weighted = ?, equipment_type = ?, is_global = ?
-            WHERE id = ?
-            """,
-            (clean_name, clean_muscle, clean_desc, weighted_flag, clean_eq, novy_global, exercise_id),
-        )
-        return True, "Cvik byl úspěšně upraven."
-    except sqlite3.IntegrityError:
-        return False, "Globální cvik s tímto názvem již existuje."
+    params.append(exercise_id)
+    db.execute(f"UPDATE exercises SET {', '.join(set_casti)} WHERE id = ?", params)
+    db.commit()
+    return True
 
 
-def uprav_vlastni_cvik(
+def uprav_globalni_cvik(
     db: sqlite3.Connection,
     exercise_id: int,
-    user_id: int,
     name: str,
     muscle_group: str,
     description: str = "",
     equipment_type: str = "barbell",
-) -> tuple[bool, str]:
-    """Upraví cvik pouze pokud patří danému uživateli a není globální."""
-    clean_name = name.strip()
-    clean_muscle = muscle_group.strip()
-    clean_desc = description.strip()
-    clean_eq = equipment_type if equipment_type in ("barbell", "dumbbell", "bodyweight") else "barbell"
-    weighted_flag = 0 if clean_eq == "bodyweight" else 1
-
-    if len(clean_name) < 2 or not clean_muscle:
-        return False, "Název cviku musí mít alespoň 2 znaky."
-
-    existujici = db.execute(
-        """
-        SELECT id FROM exercises
-        WHERE id = ? AND created_by_user_id = ? AND COALESCE(is_global, 1) = 0
-        """,
-        (exercise_id, user_id),
-    ).fetchone()
-    if not existujici:
-        return False, "Můžete upravovat pouze své vlastní soukromé cviky."
-
-    db.execute(
-        """
-        UPDATE exercises
-        SET name = ?, muscle_group = ?, description = ?, is_weighted = ?, equipment_type = ?
-        WHERE id = ? AND created_by_user_id = ? AND COALESCE(is_global, 1) = 0
-        """,
-        (clean_name, clean_muscle, clean_desc, weighted_flag, clean_eq, exercise_id, user_id),
+) -> bool:
+    return uprav_cvik(
+        db=db,
+        exercise_id=exercise_id,
+        name=name,
+        muscle_group=muscle_group,
+        description=description,
+        equipment_type=equipment_type,
     )
-    return True, "Vlastní cvik byl upraven."
-
-
-def smaz_vlastni_cvik(
-    db: sqlite3.Connection,
-    exercise_id: int,
-    user_id: int,
-) -> tuple[bool, str]:
-    """Smaže cvik pouze pokud patří danému uživateli a není globální."""
-    existujici = db.execute(
-        """
-        SELECT id FROM exercises
-        WHERE id = ? AND created_by_user_id = ? AND COALESCE(is_global, 1) = 0
-        """,
-        (exercise_id, user_id),
-    ).fetchone()
-    if not existujici:
-        return False, "Můžete mazat pouze své vlastní soukromé cviky."
-
-    dotcene_sablony = db.execute(
-        "SELECT DISTINCT template_id FROM template_exercises WHERE exercise_id = ?",
-        (exercise_id,),
-    ).fetchall()
-
-    db.execute("DELETE FROM template_exercises WHERE exercise_id = ?", (exercise_id,))
-    db.execute("DELETE FROM workout_sets WHERE exercise_id = ?", (exercise_id,))
-
-    for s in dotcene_sablony:
-        t_id = s["template_id"]
-        zbyvajici = db.execute(
-            "SELECT id FROM template_exercises WHERE template_id = ? ORDER BY order_index ASC, id ASC",
-            (t_id,),
-        ).fetchall()
-        for poradi, polozka in enumerate(zbyvajici, start=1):
-            db.execute(
-                "UPDATE template_exercises SET order_index = ? WHERE id = ?",
-                (poradi, polozka["id"]),
-            )
-
-    db.execute(
-        "DELETE FROM exercises WHERE id = ? AND created_by_user_id = ? AND COALESCE(is_global, 1) = 0",
-        (exercise_id, user_id),
-    )
-    return True, "Vlastní cvik byl smazán."
 
 
 def smaz_cvik(db: sqlite3.Connection, exercise_id: int) -> tuple[bool, str]:
-    """
-    Smaže cvik z katalogu kdykoli (určeno pro admin roli).
-    Nejprve odebere cvik ze všech šablon (a přepočítá jejich pořadí) i z navázaných sérií,
-    aby nedošlo k chybě cizího klíče (ON DELETE RESTRICT).
-    """
-    existujici = db.execute("SELECT id FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
-    if not existujici:
+    """Odstraní cvik z katalogu a uklidí vazby v šablonách/sériích."""
+    existuje = db.execute("SELECT id FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
+    if not existuje:
         return False, "Cvik nebyl nalezen."
 
-    dotcene_sablony = db.execute(
-        "SELECT DISTINCT template_id FROM template_exercises WHERE exercise_id = ?",
-        (exercise_id,),
-    ).fetchall()
+    try:
+        dotcene_sablony = [
+            r["template_id"]
+            for r in db.execute(
+                "SELECT DISTINCT template_id FROM template_exercises WHERE exercise_id = ?",
+                (exercise_id,),
+            ).fetchall()
+        ]
+        db.execute("DELETE FROM template_exercises WHERE exercise_id = ?", (exercise_id,))
+        db.execute("DELETE FROM workout_sets WHERE exercise_id = ?", (exercise_id,))
+        db.execute("DELETE FROM exercises WHERE id = ?", (exercise_id,))
 
-    db.execute("DELETE FROM template_exercises WHERE exercise_id = ?", (exercise_id,))
-    db.execute("DELETE FROM workout_sets WHERE exercise_id = ?", (exercise_id,))
+        for tpl_id in dotcene_sablony:
+            polozky = db.execute(
+                "SELECT id FROM template_exercises WHERE template_id = ? ORDER BY order_index ASC, id ASC",
+                (tpl_id,),
+            ).fetchall()
+            for idx, p in enumerate(polozky, start=1):
+                db.execute("UPDATE template_exercises SET order_index = ? WHERE id = ?", (idx, p["id"]))
 
-    for s in dotcene_sablony:
-        t_id = s["template_id"]
-        zbyvajici = db.execute(
-            "SELECT id FROM template_exercises WHERE template_id = ? ORDER BY order_index ASC, id ASC",
-            (t_id,),
-        ).fetchall()
-        for poradi, polozka in enumerate(zbyvajici, start=1):
-            db.execute(
-                "UPDATE template_exercises SET order_index = ? WHERE id = ?",
-                (poradi, polozka["id"]),
-            )
+        db.commit()
+        return True, "Cvik byl smazán."
+    except sqlite3.IntegrityError:
+        db.rollback()
+        return False, "Cvik nelze smazat kvůli navázaným záznamům."
 
-    db.execute("DELETE FROM exercises WHERE id = ?", (exercise_id,))
-    db.commit()
-    return True, "Cvik byl smazán ze systému i ze všech šablon."
+
+def smaz_globalni_cvik(db: sqlite3.Connection, exercise_id: int) -> tuple[bool, str]:
+    return smaz_cvik(db, exercise_id)
