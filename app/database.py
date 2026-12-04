@@ -5,6 +5,86 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "repify.db"
 
+POPISY_CVIKU: dict[str, str] = {
+    "Barbell Back Squat": (
+        "Cvik na stehna a hýždě. Osa leží na trapézech (ne na krku), chodidla máš zhruba na šířku ramen "
+        "a mírně vytočená ven. S nádechem jdi pánví vzad a dolů do hlubšího dřepu, kolena tlač směrem "
+        "přes špičky a drž rovný trup. Přes celá chodidla se zatlačením do podlahy vrať zpět nahoru."
+    ),
+    "Barbell Bench Press": (
+        "Cvik na prsní svaly, přední ramena a triceps. Lehni si na lavici, oči měj pod osou, lopatky stáhni "
+        "k sobě a chodidla pevně opři o zem. Uchyt osu o něco šířeji než na šířku ramen, s nádechem ji "
+        "kontrolovaně spusť ke spodní části hrudníku a plynule vytlač zpět nahoru (lokty svírají s trupem "
+        "zhruba 45–75°, nejdou úplně do strany)."
+    ),
+    "Barbell Bent-Over Row": (
+        "Cvik na zádové svaly a zadní část ramen. Postav se na šířku boků, mírně pokrč kolena a předkloň "
+        "trup zhruba o 45° s rovnými zády a zpevněným středem těla. Tahem loktů dozadu přitahuj osu ke spodní "
+        "části břicha či hrudníku, nahoře na vteřinu zatni záda a pomalu osu spouštěj zpět dolů bez trhání trupem."
+    ),
+    "Overhead Barbell Press": (
+        "Cvik na ramena a triceps. Postav se na šířku boků, zpevni břicho i hýždě a osu drž v přední "
+        "opěrné poloze na klíčních kostech / předních ramenech. Vytlač osu plynule nad hlavu, lehce prostrč "
+        "hlavu vpřed mezi paže (bez nadměrného prohýbání v bedrech) a kontrolovaně ji vrať zpět na ramena."
+    ),
+    "Incline Dumbbell Press": (
+        "Cvik na horní část prsních svalů a ramena. Nastav sklon lavice zhruba na 30–45°, opři lopatky "
+        "a jednoručky drž nad hrudníkem. S nádechem je pomalu spouštěj po stranách hrudníku dolů a plynule "
+        "vytlač nahoru, aniž bys nahoře narážel činkami o sebe."
+    ),
+    "Tricep Pushdown": (
+        "Izolovaný cvik na zadní stranu paží (triceps). Postav se čelem ke kladce, uchop adaptér (lanový "
+        "nebo rovný), lokty přilep pevně k tělu a lehce se nakloň dopředu. Stahuj adaptér dolů, dokud "
+        "nenatáhneš paže v loktech, nahoře triceps zatni a pomalu vrať zpět nahoru – lokty se přitom nehýbou."
+    ),
+    "Barbell Deadlift": (
+        "Komplexní cvik na zadní řetězec (sedací svaly, hamstringy, záda). Postav se k ose tak, aby byla nad "
+        "středem chodidel, uchop ji na šířku ramen, srovnej záda do roviny, zpevni střed těla a odtlač se "
+        "nohama od podlahy. Veď osu těsně u nohou až do vzpřímeného postoje a kontrolovaně ji polož zpět."
+    ),
+    "Lat Pulldown": (
+        "Cvik na široký sval zádový a paže. Sedni si ke kladce, zapři stehna pod opěrku a uchop tyč "
+        "širším úchopem. Začni pohyb stažením ramen dolů a přitahováním tyče k horní části hrudníku, "
+        "nahoře krátce zatni záda a pomalu vracej tyč zpět nahoru bez zaklánění celého trupu."
+    ),
+    "Barbell Bicep Curl": (
+        "Základní cvik na přední stranu paží (bicepsy). Stůj rovně, lokty drž pevně u těla a zvedej osu "
+        "obloukem nahoru bez houpání trupu. Nahoře biceps krátce zatni a osu kontrolovaně spouštěj až do "
+        "téměř úplného natažení paží."
+    ),
+    "Romanian Deadlift": (
+        "Cvik na zadní stranu stehen (hamstringy) a hýždě. Drž osu v natažených pažích před stehny, "
+        "kolena měj jen lehce pokrčená a s rovnými zády posouvej pánev dozadu, dokud ucítíš tah v hamstringách. "
+        "Poté zpevni hýždě a hamstringy a vrať se zpět do vzpřímeného postoje."
+    ),
+    "Leg Press": (
+        "Cvik na stehna a hýždě na stroji. Sedni si tak, aby záda i hýždě byly pevně opřené, chodidla dej "
+        "na desku na šířku ramen a odjisti závaží. Kontrolovaně spouštěj desku k sobě (kolena nepadají "
+        "dovnitř a kostrč se neodlepuje od sedáku) a plynule vytlač zpět nahoru, nepropínej lokty ani kolena "
+        "nadoraz silou."
+    ),
+    "Hanging Leg Raises": (
+        "Cvik na spodní část břišních svalů a kyčelní flexory. Zavěs se na hrazdu (nebo se opři předloktími "
+        "o opěrku na břicho), zpevni trup a bez houpání zvedej natažené nebo mírně pokrčené nohy před sebe "
+        "až zhruba do vodorovné polohy či výše, přičemž lehce podsadíš pánev. Pomalu je vracej zpět dolů."
+    ),
+    "Plank": (
+        "Izometrický cvik na hluboký stabilizační systém a břicho. Opři se o předloktí (lokty jsou přímo "
+        "pod rameny) a o špičky nohou, zpevni hýždě i břicho a drž tělo v jedné rovné linii od hlavy po paty. "
+        "Neprohýbej bedra dolů ani nevystrkuj zadek příliš vysoko a dýchej plynule."
+    ),
+    "Bulgarian Split Squat": (
+        "Jednostranný cvik na stehna a hýždě. Postav se zády k lavičce zhruba krok před ni, nárt zadní nohy "
+        "opři o lavičku a přední chodidlo měj pevně na zemi. S rovným trupem klesej dolů pokrčením obou "
+        "kolen (přední koleno směřuje přes špičku) a odtlačením přes přední patu se vrať zpět nahoru."
+    ),
+    "Dumbbell Lateral Raise": (
+        "Izolovaný cvik na střední (boční) hlavu ramen pro jejich optickou šířku. Drž jednoručky u boků "
+        "s mírným pokrčením v loktech a zvedej paže do stran zhruba do výšky ramen. Veď pohyb lokty nahoru, "
+        "nešvihni trupem a činky spouštěj pomalu zpět dolů."
+    ),
+}
+
 
 def get_db_path() -> Path:
     env_path = os.environ.get("REPIFY_DB_PATH")
@@ -36,6 +116,21 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition};")
 
 
+def _sync_exercise_descriptions(conn: sqlite3.Connection) -> None:
+    """Doplní nebo zpřesní popisy výchozích globálních cviků."""
+    for name, desc in POPISY_CVIKU.items():
+        conn.execute(
+            """
+            UPDATE exercises
+            SET description = ?
+            WHERE LOWER(name) = LOWER(?)
+              AND COALESCE(is_global, 1) = 1
+              AND (description IS NULL OR TRIM(description) = '' OR LENGTH(TRIM(description)) < 65)
+            """,
+            (desc, name),
+        )
+
+
 def _get_or_create_exercise(
     conn: sqlite3.Connection,
     name: str,
@@ -43,11 +138,21 @@ def _get_or_create_exercise(
     description: str,
     equipment_type: str = "barbell",
 ) -> int:
+    final_desc = POPISY_CVIKU.get(name.strip(), description.strip())
     row = conn.execute(
         "SELECT id FROM exercises WHERE LOWER(name) = LOWER(?) AND COALESCE(is_global, 1) = 1 LIMIT 1",
         (name.strip(),),
     ).fetchone()
     if row:
+        if final_desc:
+            conn.execute(
+                """
+                UPDATE exercises
+                SET description = ?
+                WHERE id = ? AND (description IS NULL OR TRIM(description) = '' OR LENGTH(TRIM(description)) < 65)
+                """,
+                (final_desc, int(row["id"])),
+            )
         return int(row["id"])
 
     is_weighted = 0 if equipment_type == "bodyweight" else 1
@@ -56,7 +161,7 @@ def _get_or_create_exercise(
         INSERT INTO exercises (name, muscle_group, description, is_weighted, equipment_type, is_global, created_by_user_id)
         VALUES (?, ?, ?, ?, ?, 1, NULL)
         """,
-        (name.strip(), muscle_group.strip(), description.strip(), is_weighted, equipment_type),
+        (name.strip(), muscle_group.strip(), final_desc, is_weighted, equipment_type),
     )
     return int(cur.lastrowid)
 
@@ -68,7 +173,7 @@ def _ensure_system_template(
     description: str,
     focus: str,
     rest_seconds: int,
-    items: list[tuple[str, str, str, str, int, str, float]],
+    items: list[tuple[str, str, str, int, str, float]],
 ) -> None:
     """Vytvoří systémovou šablonu a její cviky pouze pokud ještě neexistuje."""
     existing = conn.execute(
@@ -95,10 +200,10 @@ def _ensure_system_template(
     if current_count > 0:
         return
 
-    for order_index, (ex_name, muscle, desc, eq_type, sets_cnt, reps_str, weight_kg) in enumerate(
+    for order_index, (ex_name, muscle, eq_type, sets_cnt, reps_str, weight_kg) in enumerate(
         items, start=1
     ):
-        ex_id = _get_or_create_exercise(conn, ex_name, muscle, desc, eq_type)
+        ex_id = _get_or_create_exercise(conn, ex_name, muscle, POPISY_CVIKU.get(ex_name, ""), eq_type)
         conn.execute(
             """
             INSERT INTO template_exercises (template_id, exercise_id, order_index, target_sets, target_reps, target_weight_kg)
@@ -252,10 +357,10 @@ def init_db() -> None:
             focus="Full Body",
             rest_seconds=90,
             items=[
-                ("Barbell Back Squat", "Legs", "Dřep s velkou činkou na zádech", "barbell", 3, "8-10", 40.0),
-                ("Barbell Bench Press", "Chest", "Tlak s velkou činkou na rovné lavici", "barbell", 3, "8-12", 50.0),
-                ("Barbell Bent-Over Row", "Back", "Přítah velké činky v předklonu", "barbell", 3, "8-12", 40.0),
-                ("Overhead Barbell Press", "Shoulders", "Tlaky s velkou činkou nad hlavu vestoje", "barbell", 3, "8-10", 30.0),
+                ("Barbell Back Squat", "Legs", "barbell", 3, "8-10", 40.0),
+                ("Barbell Bench Press", "Chest", "barbell", 3, "8-12", 50.0),
+                ("Barbell Bent-Over Row", "Back", "barbell", 3, "8-12", 40.0),
+                ("Overhead Barbell Press", "Shoulders", "barbell", 3, "8-10", 30.0),
             ],
         )
 
@@ -267,10 +372,10 @@ def init_db() -> None:
             focus="Upper Body",
             rest_seconds=90,
             items=[
-                ("Barbell Bench Press", "Chest", "Tlak s velkou činkou na rovné lavici", "barbell", 4, "6-10", 50.0),
-                ("Incline Dumbbell Press", "Chest", "Tlaky s jednoručkami na šikmé lavici", "dumbbell", 3, "8-12", 20.0),
-                ("Overhead Barbell Press", "Shoulders", "Tlaky s velkou činkou nad hlavu vestoje", "barbell", 3, "8-10", 35.0),
-                ("Tricep Pushdown", "Arms", "Stahování kladky na triceps", "dumbbell", 3, "10-15", 20.0),
+                ("Barbell Bench Press", "Chest", "barbell", 4, "6-10", 50.0),
+                ("Incline Dumbbell Press", "Chest", "dumbbell", 3, "8-12", 20.0),
+                ("Overhead Barbell Press", "Shoulders", "barbell", 3, "8-10", 35.0),
+                ("Tricep Pushdown", "Arms", "dumbbell", 3, "10-15", 20.0),
             ],
         )
 
@@ -282,10 +387,10 @@ def init_db() -> None:
             focus="Pull",
             rest_seconds=90,
             items=[
-                ("Barbell Deadlift", "Back", "Mrtvý tah s velkou činkou", "barbell", 3, "5-8", 60.0),
-                ("Lat Pulldown", "Back", "Stahování horní kladky na hrudník", "dumbbell", 3, "8-12", 45.0),
-                ("Barbell Bent-Over Row", "Back", "Přítah velké činky v předklonu", "barbell", 3, "8-12", 40.0),
-                ("Barbell Bicep Curl", "Arms", "Bicepsový zdvih s velkou činkou", "barbell", 3, "10-12", 25.0),
+                ("Barbell Deadlift", "Back", "barbell", 3, "5-8", 60.0),
+                ("Lat Pulldown", "Back", "dumbbell", 3, "8-12", 45.0),
+                ("Barbell Bent-Over Row", "Back", "barbell", 3, "8-12", 40.0),
+                ("Barbell Bicep Curl", "Arms", "barbell", 3, "10-12", 25.0),
             ],
         )
 
@@ -297,9 +402,9 @@ def init_db() -> None:
             focus="Legs",
             rest_seconds=120,
             items=[
-                ("Barbell Back Squat", "Legs", "Dřep s velkou činkou na zádech", "barbell", 4, "6-10", 45.0),
-                ("Romanian Deadlift", "Legs", "Rumunský mrtvý tah na zadní stranu stehen", "barbell", 3, "8-12", 50.0),
-                ("Leg Press", "Legs", "Legpress na stroji", "dumbbell", 3, "10-15", 80.0),
+                ("Barbell Back Squat", "Legs", "barbell", 4, "6-10", 45.0),
+                ("Romanian Deadlift", "Legs", "barbell", 3, "8-12", 50.0),
+                ("Leg Press", "Legs", "dumbbell", 3, "10-15", 80.0),
             ],
         )
 
@@ -311,9 +416,9 @@ def init_db() -> None:
             focus="Push",
             rest_seconds=90,
             items=[
-                ("Barbell Bench Press", "Chest", "Tlak s velkou činkou na rovné lavici", "barbell", 4, "6-10", 50.0),
-                ("Incline Dumbbell Press", "Chest", "Tlaky s jednoručkami na šikmé lavici", "dumbbell", 3, "8-12", 20.0),
-                ("Overhead Barbell Press", "Shoulders", "Tlaky s velkou činkou nad hlavu vestoje", "barbell", 3, "8-10", 35.0),
+                ("Barbell Bench Press", "Chest", "barbell", 4, "6-10", 50.0),
+                ("Incline Dumbbell Press", "Chest", "dumbbell", 3, "8-12", 20.0),
+                ("Overhead Barbell Press", "Shoulders", "barbell", 3, "8-10", 35.0),
             ],
         )
 
@@ -325,9 +430,9 @@ def init_db() -> None:
             focus="Pull",
             rest_seconds=90,
             items=[
-                ("Barbell Deadlift", "Back", "Mrtvý tah s velkou činkou", "barbell", 3, "5-8", 60.0),
-                ("Lat Pulldown", "Back", "Stahování horní kladky na hrudník", "dumbbell", 3, "8-12", 45.0),
-                ("Barbell Bicep Curl", "Arms", "Bicepsový zdvih s velkou činkou", "barbell", 3, "10-12", 25.0),
+                ("Barbell Deadlift", "Back", "barbell", 3, "5-8", 60.0),
+                ("Lat Pulldown", "Back", "dumbbell", 3, "8-12", 45.0),
+                ("Barbell Bicep Curl", "Arms", "barbell", 3, "10-12", 25.0),
             ],
         )
 
@@ -339,12 +444,14 @@ def init_db() -> None:
             focus="Upper Body",
             rest_seconds=90,
             items=[
-                ("Barbell Bench Press", "Chest", "Tlak s velkou činkou na rovné lavici", "barbell", 3, "8-10", 50.0),
-                ("Lat Pulldown", "Back", "Stahování horní kladky na hrudník", "dumbbell", 3, "8-12", 45.0),
-                ("Overhead Barbell Press", "Shoulders", "Tlaky s velkou činkou nad hlavu vestoje", "barbell", 3, "8-10", 30.0),
-                ("Barbell Bicep Curl", "Arms", "Bicepsový zdvih s velkou činkou", "barbell", 3, "10-12", 25.0),
+                ("Barbell Bench Press", "Chest", "barbell", 3, "8-10", 50.0),
+                ("Lat Pulldown", "Back", "dumbbell", 3, "8-12", 45.0),
+                ("Overhead Barbell Press", "Shoulders", "barbell", 3, "8-10", 30.0),
+                ("Barbell Bicep Curl", "Arms", "barbell", 3, "10-12", 25.0),
             ],
         )
+
+        _sync_exercise_descriptions(conn)
 
         conn.commit()
     finally:
