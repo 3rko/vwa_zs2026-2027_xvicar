@@ -3,20 +3,28 @@ import sqlite3
 from typing import Optional
 
 
+def _row_to_dict(row: Optional[sqlite3.Row]) -> Optional[dict]:
+    if row is None:
+        return None
+    return dict(row)
+
+
 def podle_id(db: sqlite3.Connection, user_id: int) -> Optional[dict]:
-    return db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    row = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return _row_to_dict(row)
 
 
 def podle_username(db: sqlite3.Connection, username: str) -> Optional[dict]:
-    return db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    row = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    return _row_to_dict(row)
 
 
 def podle_emailu(db: sqlite3.Connection, email: str) -> Optional[dict]:
-    return db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    row = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    return _row_to_dict(row)
 
 
 def vytvor(db: sqlite3.Connection, username: str, email: str, password_hash: str) -> dict:
-    # Vygenerujeme unikátní zvací kód pro přátele (např. REP-A1B2C3)
     friend_code = f"REP-{secrets.token_hex(3).upper()}"
     cur = db.execute(
         """
@@ -25,7 +33,10 @@ def vytvor(db: sqlite3.Connection, username: str, email: str, password_hash: str
         """,
         (username, email, password_hash, friend_code),
     )
-    return podle_id(db, cur.lastrowid)
+    db.commit()
+    uzivatel = podle_id(db, int(cur.lastrowid))
+    return uzivatel if uzivatel is not None else {}
+
 
 def uprav_profil(
     db: sqlite3.Connection,
@@ -49,3 +60,4 @@ def uprav_profil(
         """,
         (height_cm, weight_kg, gender, goal, workout_days, user_id),
     )
+    db.commit()

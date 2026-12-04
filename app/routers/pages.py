@@ -89,10 +89,16 @@ def spocitej_makra(user: dict) -> Optional[dict]:
     if not vaha or not vyska:
         return None
 
+    try:
+        vaha_num = float(vaha)
+        vyska_num = float(vyska)
+    except (TypeError, ValueError):
+        return None
+
     if _val(user, "gender") == "female":
-        bmr = 10 * vaha + 6.25 * vyska - 5 * 25 - 161
+        bmr = 10 * vaha_num + 6.25 * vyska_num - 5 * 25 - 161
     else:
-        bmr = 10 * vaha + 6.25 * vyska - 5 * 25 + 5
+        bmr = 10 * vaha_num + 6.25 * vyska_num - 5 * 25 + 5
 
     tdee = bmr * 1.55
     cil = _val(user, "goal") or "maintain"
@@ -103,8 +109,8 @@ def spocitej_makra(user: dict) -> Optional[dict]:
     else:
         kalorie = round(tdee)
 
-    bilkoviny = round(vaha * 2.0)
-    tuky = round(vaha * 0.9)
+    bilkoviny = round(vaha_num * 2.0)
+    tuky = round(vaha_num * 0.9)
     sacharidy = max(50, round((kalorie - (bilkoviny * 4 + tuky * 9)) / 4))
 
     return {
@@ -271,15 +277,19 @@ def profil_stranka(request: Request, db: Db, user: MaybeUser, ulozeno: int = 0):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    zvolene_dny = [d.strip() for d in str(_val(user, "workout_days", "")).split(",") if d.strip()]
-    makra = spocitej_makra(user)
+    cerstvy_row = users_repo.podle_id(db, int(_val(user, "id")))
+    cerstvy_uzivatel = dict(cerstvy_row) if cerstvy_row is not None else dict(user)
+    cerstvy_uzivatel["roles"] = _val(user, "roles", [])
+
+    zvolene_dny = [d.strip() for d in str(_val(cerstvy_uzivatel, "workout_days", "")).split(",") if d.strip()]
+    makra = spocitej_makra(cerstvy_uzivatel)
     doporucena = tpl_repo.doporucena_sablona_pro_frekvenci(db, len(zvolene_dny))
 
     return templates.TemplateResponse(
         request,
         "profile.html",
         {
-            "user": user,
+            "user": cerstvy_uzivatel,
             "dny_v_tydnu": DNY_V_TYDNU,
             "zvolene_dny": zvolene_dny,
             "makra": makra,
@@ -303,7 +313,8 @@ def profil_ulozit(
         return RedirectResponse("/auth/login", status_code=303)
 
     workout_days_str = ",".join(days) if days else "Mon,Wed,Fri"
-    users_repo.uprav_profil(db, _val(user, "id"), height_cm, weight_kg, gender, goal, workout_days_str)
+    users_repo.uprav_profil(db, int(_val(user, "id")), height_cm, weight_kg, gender, goal, workout_days_str)
+    db.commit()
     return RedirectResponse("/profile?ulozeno=1", status_code=303)
 
 
@@ -623,10 +634,11 @@ def vytvorit_novy_cvik_a_pridat(
             is_global=1 if je_admin else 0,
             created_by_user_id=_val(user, "id"),
         )
+        cvik_id = novy_cvik["id"] if isinstance(novy_cvik, dict) else int(novy_cvik)
         tpl_repo.pridej_cvik_do_sablony(
             db=db,
             template_id=template_id,
-            exercise_id=novy_cvik["id"],
+            exercise_id=cvik_id,
             target_sets=target_sets,
             target_reps=target_reps,
             target_weight_kg=target_weight_kg,
