@@ -6,8 +6,10 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.dependencies import Db, MaybeUser
 from app.repositories import exercises as exercises_repo
+from app.repositories import friends as friends_repo
 from app.repositories import templates as tpl_repo
 from app.repositories import users as users_repo
+from app.repositories import workouts as workouts_repo
 
 router = APIRouter(tags=["Hlavní stránky"])
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent.parent / "templates")
@@ -20,6 +22,16 @@ DNY_V_TYDNU = [
     ("Fri", "Pátek"),
     ("Sat", "Sobota"),
     ("Sun", "Neděle"),
+]
+
+DNY_KRATKE = [
+    ("Mon", "Po"),
+    ("Tue", "Út"),
+    ("Wed", "St"),
+    ("Thu", "Čt"),
+    ("Fri", "Pá"),
+    ("Sat", "So"),
+    ("Sun", "Ne"),
 ]
 
 
@@ -90,18 +102,75 @@ def spocitej_makra(user: dict) -> Optional[dict]:
     }
 
 
+@router.get("/", response_class=HTMLResponse)
+def uvodni_stranka(request: Request, user: MaybeUser):
+    return templates.TemplateResponse(request, "index.html", {"user": user})
+
+
+@router.get("/exercises", response_class=HTMLResponse)
+def verejny_katalog_cviku(
+    request: Request,
+    db: Db,
+    user: MaybeUser,
+    muscle_group: Optional[str] = None,
+):
+    cviky = exercises_repo.vsechny_cviky(
+        db=db,
+        svalova_partie=muscle_group,
+        user_id=user["id"] if user else None,
+        is_admin=_je_admin(user),
+    )
+    return templates.TemplateResponse(
+        request,
+        "exercises_public.html",
+        {
+            "user": user,
+            "cviky": cviky,
+            "vybrana_partie": muscle_group or "ALL",
+        },
+    )
+
+
+@router.get("/share/template/{share_token}", response_class=HTMLResponse)
+def verejny_nahled_sablony(request: Request, share_token: str, db: Db, user: MaybeUser):
+    sablona = tpl_repo.najdi_podle_share_tokenu(db, share_token)
+    if sablona is None:
+        return RedirectResponse("/templates" if user else "/", status_code=303)
+
+    cviky = tpl_repo.cviky_v_sablone(db, sablona["id"])
+    return templates.TemplateResponse(
+        request,
+        "template_share.html",
+        {
+            "user": user,
+            "sablona": sablona,
+            "cviky": cviky,
+        },
+    )
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request, db: Db, user: MaybeUser):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
     dnes_kod = datetime.now().strftime("%a")
-    zvolene_dny = (user.get("workout_days") or "").split(",")
+    zvolene_dny = [d.strip() for d in (user.get("workout_days") or "").split(",") if d.strip()]
     je_treninkovy_den = dnes_kod in zvolene_dny
 
     moje_sablony = tpl_repo.uzivatelovy_sablony(db, user["id"])
+    for s in moje_sablony:
+        s["pocet_cviku"] = len(tpl_repo.cviky_v_sablone(db, s["id"]))
+
     systemove = tpl_repo.systemove_sablony(db)
+    for s in systemove:
+        s["pocet_cviku"] = len(tpl_repo.cviky_v_sablone(db, s["id"]))
+
     makra = spocitej_makra(user)
+    historie = workouts_repo.historie_treninku(db, user["id"])
+    posledni_treninky = historie[:3]
+    celkova_tonaz = round(sum(float(t.get("total_tonnage_kg") or 0) for t in historie), 1)
+    zebricek = friends_repo.zebricek_pratel(db, user["id"])[:3]
 
     return templates.TemplateResponse(
         request,
@@ -110,20 +179,27 @@ def dashboard(request: Request, db: Db, user: MaybeUser):
             "user": user,
             "je_treninkovy_den": je_treninkovy_den,
             "dnes_kod": dnes_kod,
+            "dny_kratke": DNY_KRATKE,
+            "zvolene_dny": zvolene_dny,
             "moje_sablony": moje_sablony,
             "systemove": systemove,
             "makra": makra,
+            "posledni_treninky": posledni_treninky,
+            "pocet_treninku": len(historie),
+            "celkova_tonaz": celkova_tonaz,
+            "zebricek": zebricek,
         },
     )
 
 
 @router.get("/profile", response_class=HTMLResponse)
-def profil_stranka(request: Request, user: MaybeUser, ulozeno: int = 0):
+def profil_stranka(request: Request, db: Db, user: MaybeUser, ulozeno: int = 0):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    zvolene_dny = (user.get("workout_days") or "").split(",")
+    zvolene_dny = [d.strip() for d in (user.get("workout_days") or "").split(",") if d.strip()]
     makra = spocitej_makra(user)
+    doporucena = tpl_repo.doporucena_sablona_pro_frekvenci(db, len(zvolene_dny))
 
     return templates.TemplateResponse(
         request,
@@ -133,6 +209,7 @@ def profil_stranka(request: Request, user: MaybeUser, ulozeno: int = 0):
             "dny_v_tydnu": DNY_V_TYDNU,
             "zvolene_dny": zvolene_dny,
             "makra": makra,
+            "doporucena_sablona": doporucena,
             "ulozeno": bool(ulozeno),
         },
     )
@@ -156,32 +233,15 @@ def profil_ulozit(
     return RedirectResponse("/profile?ulozeno=1", status_code=303)
 
 
-@router.get("/exercises", response_class=HTMLResponse)
-def katalog_cviku_stranka(
+@router.get("/templates", response_class=HTMLResponse)
+def sablony_stranka(
     request: Request,
     db: Db,
     user: MaybeUser,
-    muscle_group: Optional[str] = None,
+    zkopirovano: int = 0,
+    vytvoreno: int = 0,
+    smazano: int = 0,
 ):
-    cviky = exercises_repo.vsechny_cviky(
-        db=db,
-        svalova_partie=muscle_group,
-        user_id=user["id"] if user else None,
-        is_admin=_je_admin(user),
-    )
-    return templates.TemplateResponse(
-        request,
-        "exercises_public.html",
-        {
-            "user": user,
-            "cviky": cviky,
-            "vybrana_partie": muscle_group or "ALL",
-        },
-    )
-
-
-@router.get("/templates", response_class=HTMLResponse)
-def sablony_stranka(request: Request, db: Db, user: MaybeUser, zkopirovano: int = 0, vytvoreno: int = 0):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
@@ -189,12 +249,14 @@ def sablony_stranka(request: Request, db: Db, user: MaybeUser, zkopirovano: int 
     for s in moje:
         s["cviky"] = tpl_repo.cviky_v_sablone(db, s["id"])
         s["muze_upravit"] = True
+        s["lze_smazat"] = True
 
     systemove = tpl_repo.systemove_sablony(db)
     admin_flag = _je_admin(user)
     for s in systemove:
         s["cviky"] = tpl_repo.cviky_v_sablone(db, s["id"])
         s["muze_upravit"] = admin_flag
+        s["lze_smazat"] = False
 
     return templates.TemplateResponse(
         request,
@@ -205,6 +267,7 @@ def sablony_stranka(request: Request, db: Db, user: MaybeUser, zkopirovano: int 
             "systemove_sablony": systemove,
             "zkopirovano": bool(zkopirovano),
             "vytvoreno": bool(vytvoreno),
+            "smazano": bool(smazano),
         },
     )
 
@@ -235,6 +298,15 @@ def zkopirovat_sablonu_akce(template_id: int, db: Db, user: MaybeUser):
 
     tpl_repo.zkopiruj_sablonu(db, template_id, user["id"])
     return RedirectResponse("/templates?zkopirovano=1", status_code=303)
+
+
+@router.post("/templates/{template_id}/delete")
+def smazat_sablonu_akce(template_id: int, db: Db, user: MaybeUser):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    tpl_repo.smaz_vlastni_sablonu(db, template_id, user["id"])
+    return RedirectResponse("/templates?smazano=1", status_code=303)
 
 
 @router.get("/templates/{template_id}/edit", response_class=HTMLResponse)
@@ -304,11 +376,12 @@ def ulozit_nastaveni_sablony(
         )
 
     tpl_repo.uprav_sablonu(db, template_id, name, description, focus, rest_seconds)
+    db.commit()
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
 
 
 @router.post("/templates/{template_id}/exercises/bulk-save")
-async def ulozit_cviky_sablony_hromadne(
+async def ulozit_vsechny_cviky_v_sablone_akce(
     request: Request,
     template_id: int,
     db: Db,
@@ -333,17 +406,17 @@ async def ulozit_cviky_sablony_hromadne(
     weights_list = form.getlist("target_weight_kg")
 
     polozky_data: list[tuple[int, int, str, float]] = []
-    for idx, item_id in enumerate(item_ids):
-        if not str(item_id).isdigit():
+    for idx, p_id in enumerate(item_ids):
+        if not str(p_id).isdigit():
             continue
-        t_sets = int(sets_list[idx]) if idx < len(sets_list) and str(sets_list[idx]).isdigit() else 3
-        t_reps = str(reps_list[idx]).strip() if idx < len(reps_list) else "8-12"
-        raw_weight = str(weights_list[idx]).replace(",", ".").strip() if idx < len(weights_list) else "0"
+        sady = int(sets_list[idx]) if idx < len(sets_list) and str(sets_list[idx]).isdigit() else 3
+        opakovani = str(reps_list[idx]).strip() if idx < len(reps_list) else "8-12"
+        raw_vaha = str(weights_list[idx]).replace(",", ".").strip() if idx < len(weights_list) else "0"
         try:
-            t_weight = float(raw_weight)
+            vaha = float(raw_vaha)
         except (ValueError, TypeError):
-            t_weight = 0.0
-        polozky_data.append((int(item_id), t_sets, t_reps, t_weight))
+            vaha = 0.0
+        polozky_data.append((int(p_id), sady, opakovani, vaha))
 
     tpl_repo.uloz_vsechny_polozky_sablony(db, template_id, polozky_data)
     db.commit()
@@ -465,8 +538,6 @@ def vytvorit_novy_cvik_a_pridat(
         return RedirectResponse("/templates", status_code=303)
 
     if len(name.strip()) >= 2 and muscle_group.strip():
-        # Běžný uživatel vytváří vždy jen svůj soukromý cvik (is_global = 0),
-        # globální katalog (is_global = 1) spravuje pouze admin.
         je_admin = _je_admin(user)
         novy_cvik = exercises_repo.vytvor_cvik(
             db=db,
@@ -489,3 +560,79 @@ def vytvorit_novy_cvik_a_pridat(
         db.commit()
 
     return RedirectResponse(_edit_redirect_url(template_id, from_workout, step, ulozeno=1), status_code=303)
+
+
+@router.get("/history", response_class=HTMLResponse)
+def historie_stranka(request: Request, db: Db, user: MaybeUser):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    treninky = workouts_repo.historie_treninku(db, user["id"])
+    return templates.TemplateResponse(
+        request,
+        "history.html",
+        {
+            "user": user,
+            "treninky": treninky,
+        },
+    )
+
+
+@router.get("/friends", response_class=HTMLResponse)
+def pratele_stranka(
+    request: Request,
+    db: Db,
+    user: MaybeUser,
+    zprava: Optional[str] = None,
+    chyba: Optional[str] = None,
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    zadosti = friends_repo.prichozi_zadosti(db, user["id"])
+    zebricek = friends_repo.zebricek_pratel(db, user["id"])
+
+    return templates.TemplateResponse(
+        request,
+        "friends.html",
+        {
+            "user": user,
+            "zadosti": zadosti,
+            "zebricek": zebricek,
+            "zprava": zprava,
+            "chyba": chyba,
+        },
+    )
+
+
+@router.post("/friends/add")
+def pridat_pritele_akce(
+    db: Db,
+    user: MaybeUser,
+    friend_code: str = Form(),
+):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    ok, info = friends_repo.posli_zadost(db, user["id"], friend_code)
+    if ok:
+        return RedirectResponse(f"/friends?zprava={info}", status_code=303)
+    return RedirectResponse(f"/friends?chyba={info}", status_code=303)
+
+
+@router.post("/friends/{friendship_id}/accept")
+def prijmout_zadost_akce(friendship_id: int, db: Db, user: MaybeUser):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    friends_repo.prijmi_zadost(db, friendship_id, user["id"])
+    return RedirectResponse("/friends?zprava=Zadost+o+pratelstvi+potvrzena.", status_code=303)
+
+
+@router.post("/friends/{friendship_id}/decline")
+def odmitnout_zadost_akce(friendship_id: int, db: Db, user: MaybeUser):
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=303)
+
+    friends_repo.odmitni_nebo_zrus(db, friendship_id, user["id"])
+    return RedirectResponse("/friends?zprava=Zadost+byla+odmitnuta.", status_code=303)
