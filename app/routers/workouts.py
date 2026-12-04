@@ -1,5 +1,4 @@
 from pathlib import Path
-from typing import Optional
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -28,6 +27,7 @@ def aktivni_trenink(
     user: MaybeUser,
     step: int = 0,
     rest: int = 0,
+    sync_template: int = 0,
 ):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
@@ -38,6 +38,10 @@ def aktivni_trenink(
 
     if trenink["status"] == "completed":
         return RedirectResponse(f"/workouts/summary/{log_id}", status_code=303)
+
+    if sync_template:
+        workouts_repo.synchronizuj_trenink_se_sablonou(db, log_id, user["id"])
+        trenink = workouts_repo.detail_treninku(db, log_id, user["id"])
 
     bloky_cviku = workouts_repo.serie_v_treninku(db, log_id, user["id"])
     katalog_cviku = exercises_repo.vsechny_cviky(db)

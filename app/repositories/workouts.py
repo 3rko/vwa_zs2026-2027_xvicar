@@ -35,8 +35,8 @@ def zaloz_trenink_ze_sablony(
         cviky = tpl_repo.cviky_v_sablone(db, template_id)
         for c in cviky:
             pocet_serii = max(1, int(c["target_sets"] or 3))
-            vychozi_vaha = float(c.get("target_weight_kg") or 0.0)
-            cil_op = _cilovy_pocet_opakovani(c.get("target_reps") or "8-12")
+            vychozi_vaha = float(c["target_weight_kg"] or 0.0) if "target_weight_kg" in c.keys() else 0.0
+            cil_op = _cilovy_pocet_opakovani(c["target_reps"] or "8-12")
             for poradi in range(1, pocet_serii + 1):
                 db.execute(
                     """
@@ -118,6 +118,95 @@ def serie_v_treninku(db: sqlite3.Connection, log_id: int, user_id: int) -> list[
         seskupeno[ex_id]["serie"].append(r)
 
     return list(seskupeno.values())
+
+
+def synchronizuj_trenink_se_sablonou(db: sqlite3.Connection, log_id: int, user_id: int) -> None:
+    """Sladí rozcvičený trénink s aktuální šablonou při zachování už splněných sérií."""
+    trenink = detail_treninku(db, log_id, user_id)
+    if trenink is None or trenink["status"] == "completed":
+        return
+
+    template_id = trenink["template_id"]
+    if not template_id:
+        return
+
+    polozky_sablony = db.execute(
+        """
+        SELECT exercise_id, order_index, target_sets, target_reps
+        FROM template_exercises
+        WHERE template_id = ?
+        ORDER BY order_index ASC, id ASC
+        """,
+        (template_id,),
+    ).fetchall()
+
+    sablona_ids = [p["exercise_id"] for p in polozky_sablony]
+
+    if sablona_ids:
+        placeholders = ",".join("?" for _ in sablona_ids)
+        db.execute(
+            f"""
+            DELETE FROM workout_sets
+            WHERE workout_log_id = ?
+              AND is_completed = 0
+              AND exercise_id NOT IN ({placeholders})
+            """,
+            (log_id, *sablona_ids),
+        )
+    else:
+        db.execute(
+            "DELETE FROM workout_sets WHERE workout_log_id = ? AND is_completed = 0",
+            (log_id,),
+        )
+
+    for p in polozky_sablony:
+        ex_id = p["exercise_id"]
+        cil_setu = max(1, int(p["target_sets"] or 1))
+        cil_opakovani = _cilovy_pocet_opakovani(p["target_reps"] or "8-12")
+
+        existujici_serie = db.execute(
+            """
+            SELECT id, is_completed, set_number, weight_kg
+            FROM workout_sets
+            WHERE workout_log_id = ? AND exercise_id = ?
+            ORDER BY set_number ASC, id ASC
+            """,
+            (log_id, ex_id),
+        ).fetchall()
+
+        hotove_pocet = sum(1 for s in existujici_serie if s["is_completed"])
+        nesplnene = [s for s in existujici_serie if not s["is_completed"]]
+        pozadovane_nesplnene = max(0, cil_setu - hotove_pocet)
+        vychozi_vaha = float(nesplnene[0]["weight_kg"] or 0.0) if nesplnene else 0.0
+
+        for s in nesplnene[:pozadovane_nesplnene]:
+            db.execute(
+                """
+                UPDATE workout_sets
+                SET reps = ?
+                WHERE id = ? AND workout_log_id = ?
+                """,
+                (cil_opakovani, s["id"], log_id),
+            )
+
+        for s in nesplnene[pozadovane_nesplnene:]:
+            db.execute(
+                "DELETE FROM workout_sets WHERE id = ? AND workout_log_id = ?",
+                (s["id"], log_id),
+            )
+
+        aktualni_pocet = hotove_pocet + min(len(nesplnene), pozadovane_nesplnene)
+        for set_num in range(aktualni_pocet + 1, cil_setu + 1):
+            db.execute(
+                """
+                INSERT INTO workout_sets (workout_log_id, exercise_id, set_number, weight_kg, reps, is_completed)
+                VALUES (?, ?, ?, ?, ?, 0)
+                """,
+                (log_id, ex_id, set_num, vychozi_vaha, cil_opakovani),
+            )
+
+    db.commit()
+
 
 
 def uloz_serii(
@@ -262,7 +351,8 @@ def dokonci_trenink(db: sqlite3.Connection, log_id: int, user_id: int, note: str
         "SELECT current_streak, last_streak_date FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
-    if uzivatel and uzivatel.get("last_streak_date") != dnes_datum:
+    posledni_datum = uzivatel["last_streak_date"] if uzivatel and "last_streak_date" in uzivatel.keys() else None
+    if uzivatel and posledni_datum != dnes_datum:
         db.execute(
             """
             UPDATE users

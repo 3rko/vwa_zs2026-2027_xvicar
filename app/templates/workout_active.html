@@ -310,7 +310,6 @@
     color: #FFFFFF;
 }
 
-/* PC / ŠIROKÝ DISPLEJ: VÝRAZNĚJŠÍ, ÚTULNÝ PANEL BEZ VELKÉHO BÍLÉHO RÁMU */
 @media (min-width: 769px) {
     main {
         background: transparent !important;
@@ -543,7 +542,6 @@
     }
 }
 
-/* MOBIL: ZACHOVÁNO PŘESNĚ TAK, JAK JE */
 @media (max-width: 768px) {
     html,
     body {
@@ -597,7 +595,9 @@
             <div class="mobil-trenink-pilulka">
                 <span class="mobil-trenink-nazev">{{ trenink.template_name or "Vlastní trénink" }}</span>
                 {% if trenink.template_id %}
-                    <a href="/templates/{{ trenink.template_id }}/edit" class="mobil-gear" title="Nastavení tréninku">&#9881;</a>
+                    <a href="/templates/{{ trenink.template_id }}/edit?from_workout={{ trenink.id }}&amp;step={{ step }}"
+                       class="mobil-gear"
+                       title="Nastavení tréninku">&#9881;</a>
                 {% endif %}
             </div>
 
