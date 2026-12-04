@@ -36,17 +36,29 @@ DNY_KRATKE = [
 ]
 
 
+def _val(obj, key: str, default=None):
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    if hasattr(obj, "keys") and key in obj.keys():
+        val = obj[key]
+        return default if val is None else val
+    return default
+
+
 def _je_admin(user: Optional[dict]) -> bool:
-    return bool(user and "admin" in user.get("roles", []))
+    return bool(user and "admin" in _val(user, "roles", []))
 
 
-def _muze_upravovat_sablonu(sablona: Optional[dict], user: dict) -> bool:
+def _muze_upravovat_sablonu(sablona, user: dict) -> bool:
     """Uživatel může upravovat své šablony, nebo systémové šablony pokud má roli admin."""
     if sablona is None:
         return False
-    if sablona["user_id"] == user["id"]:
+    owner_id = _val(sablona, "user_id")
+    if owner_id == _val(user, "id"):
         return True
-    if sablona["user_id"] is None and _je_admin(user):
+    if owner_id is None and _je_admin(user):
         return True
     return False
 
@@ -72,18 +84,18 @@ def _edit_redirect_url(
 
 def spocitej_makra(user: dict) -> Optional[dict]:
     """Vypočítá TDEE a rozpad maker (B/S/T) podle tělesných parametrů uživatele."""
-    vaha = user.get("weight_kg")
-    vyska = user.get("height_cm")
+    vaha = _val(user, "weight_kg")
+    vyska = _val(user, "height_cm")
     if not vaha or not vyska:
         return None
 
-    if user.get("gender") == "female":
+    if _val(user, "gender") == "female":
         bmr = 10 * vaha + 6.25 * vyska - 5 * 25 - 161
     else:
         bmr = 10 * vaha + 6.25 * vyska - 5 * 25 + 5
 
     tdee = bmr * 1.55
-    cil = user.get("goal") or "maintain"
+    cil = _val(user, "goal") or "maintain"
     if cil == "bulk":
         kalorie = round(tdee + 300)
     elif cil == "cut":
@@ -121,7 +133,7 @@ def verejny_katalog_cviku(
     cviky = exercises_repo.vsechny_cviky(
         db=db,
         svalova_partie=muscle_group,
-        user_id=user["id"] if user else None,
+        user_id=_val(user, "id") if user else None,
         is_admin=_je_admin(user),
         search=q,
     )
@@ -155,7 +167,7 @@ def uprav_vlastni_cvik_akce(
     ok, hlaska = exercises_repo.uprav_vlastni_cvik(
         db=db,
         exercise_id=exercise_id,
-        user_id=user["id"],
+        user_id=_val(user, "id"),
         name=name,
         muscle_group=muscle_group,
         description=description,
@@ -179,7 +191,7 @@ def smaz_vlastni_cvik_akce(
         ok, hlaska = exercises_repo.smaz_vlastni_cvik(
             db=db,
             exercise_id=exercise_id,
-            user_id=user["id"],
+            user_id=_val(user, "id"),
         )
         db.commit()
     except Exception as exc:
@@ -217,22 +229,22 @@ def dashboard(request: Request, db: Db, user: MaybeUser):
         return RedirectResponse("/auth/login", status_code=303)
 
     dnes_kod = datetime.now().strftime("%a")
-    zvolene_dny = [d.strip() for d in (user.get("workout_days") or "").split(",") if d.strip()]
+    zvolene_dny = [d.strip() for d in str(_val(user, "workout_days", "")).split(",") if d.strip()]
     je_treninkovy_den = dnes_kod in zvolene_dny
 
-    moje_sablony = tpl_repo.uzivatelovy_sablony(db, user["id"])
+    moje_sablony = [dict(s) for s in tpl_repo.uzivatelovy_sablony(db, _val(user, "id"))]
     for s in moje_sablony:
         s["pocet_cviku"] = len(tpl_repo.cviky_v_sablone(db, s["id"]))
 
-    systemove = tpl_repo.systemove_sablony(db)
+    systemove = [dict(s) for s in tpl_repo.systemove_sablony(db)]
     for s in systemove:
         s["pocet_cviku"] = len(tpl_repo.cviky_v_sablone(db, s["id"]))
 
     makra = spocitej_makra(user)
-    historie = workouts_repo.historie_treninku(db, user["id"])
+    historie = workouts_repo.historie_treninku(db, _val(user, "id"))
     posledni_treninky = historie[:3]
-    celkova_tonaz = round(sum(float(t.get("total_tonnage_kg") or 0) for t in historie), 1)
-    zebricek = friends_repo.zebricek_pratel(db, user["id"])[:3]
+    celkova_tonaz = round(sum(float(_val(t, "total_tonnage_kg", 0) or 0) for t in historie), 1)
+    zebricek = friends_repo.zebricek_pratel(db, _val(user, "id"))[:3]
 
     return templates.TemplateResponse(
         request,
@@ -259,7 +271,7 @@ def profil_stranka(request: Request, db: Db, user: MaybeUser, ulozeno: int = 0):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    zvolene_dny = [d.strip() for d in (user.get("workout_days") or "").split(",") if d.strip()]
+    zvolene_dny = [d.strip() for d in str(_val(user, "workout_days", "")).split(",") if d.strip()]
     makra = spocitej_makra(user)
     doporucena = tpl_repo.doporucena_sablona_pro_frekvenci(db, len(zvolene_dny))
 
@@ -291,7 +303,7 @@ def profil_ulozit(
         return RedirectResponse("/auth/login", status_code=303)
 
     workout_days_str = ",".join(days) if days else "Mon,Wed,Fri"
-    users_repo.uprav_profil(db, user["id"], height_cm, weight_kg, gender, goal, workout_days_str)
+    users_repo.uprav_profil(db, _val(user, "id"), height_cm, weight_kg, gender, goal, workout_days_str)
     return RedirectResponse("/profile?ulozeno=1", status_code=303)
 
 
@@ -307,13 +319,13 @@ def sablony_stranka(
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    moje = tpl_repo.uzivatelovy_sablony(db, user["id"])
+    moje = [dict(s) for s in tpl_repo.uzivatelovy_sablony(db, _val(user, "id"))]
     for s in moje:
         s["cviky"] = tpl_repo.cviky_v_sablone(db, s["id"])
         s["muze_upravit"] = True
         s["lze_smazat"] = True
 
-    systemove = tpl_repo.systemove_sablony(db)
+    systemove = [dict(s) for s in tpl_repo.systemove_sablony(db)]
     admin_flag = _je_admin(user)
     for s in systemove:
         s["cviky"] = tpl_repo.cviky_v_sablone(db, s["id"])
@@ -349,7 +361,7 @@ def vytvorit_sablonu_akce(
     if len(name.strip()) < 2:
         return RedirectResponse("/templates", status_code=303)
 
-    nova_id = tpl_repo.vytvor_sablonu(db, user["id"], name, description, focus, rest_seconds)
+    nova_id = tpl_repo.vytvor_sablonu(db, _val(user, "id"), name, description, focus, rest_seconds)
     return RedirectResponse(f"/templates/{nova_id}/edit?ulozeno=1", status_code=303)
 
 
@@ -358,7 +370,7 @@ def zkopirovat_sablonu_akce(template_id: int, db: Db, user: MaybeUser):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    tpl_repo.zkopiruj_sablonu(db, template_id, user["id"])
+    tpl_repo.zkopiruj_sablonu(db, template_id, _val(user, "id"))
     return RedirectResponse("/templates?zkopirovano=1", status_code=303)
 
 
@@ -367,7 +379,7 @@ def smazat_sablonu_akce(template_id: int, db: Db, user: MaybeUser):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    tpl_repo.smaz_vlastni_sablonu(db, template_id, user["id"])
+    tpl_repo.smaz_vlastni_sablonu(db, template_id, _val(user, "id"))
     return RedirectResponse("/templates?smazano=1", status_code=303)
 
 
@@ -392,7 +404,7 @@ def nastaveni_sablony_stranka(
     cviky_v_planu = tpl_repo.cviky_v_sablone(db, template_id)
     katalog_cviku = exercises_repo.vsechny_cviky(
         db=db,
-        user_id=user["id"],
+        user_id=_val(user, "id"),
         is_admin=_je_admin(user),
     )
 
@@ -609,7 +621,7 @@ def vytvorit_novy_cvik_a_pridat(
             is_weighted=0 if equipment_type == "bodyweight" else 1,
             equipment_type=equipment_type,
             is_global=1 if je_admin else 0,
-            created_by_user_id=user["id"],
+            created_by_user_id=_val(user, "id"),
         )
         tpl_repo.pridej_cvik_do_sablony(
             db=db,
@@ -629,7 +641,7 @@ def historie_stranka(request: Request, db: Db, user: MaybeUser):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    treninky = workouts_repo.historie_treninku(db, user["id"])
+    treninky = workouts_repo.historie_treninku(db, _val(user, "id"))
     return templates.TemplateResponse(
         request,
         "history.html",
@@ -651,8 +663,8 @@ def pratele_stranka(
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    zadosti = friends_repo.prichozi_zadosti(db, user["id"])
-    zebricek = friends_repo.zebricek_pratel(db, user["id"])
+    zadosti = friends_repo.prichozi_zadosti(db, _val(user, "id"))
+    zebricek = friends_repo.zebricek_pratel(db, _val(user, "id"))
 
     return templates.TemplateResponse(
         request,
@@ -676,7 +688,7 @@ def pridat_pritele_akce(
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    ok, info = friends_repo.posli_zadost(db, user["id"], friend_code)
+    ok, info = friends_repo.posli_zadost(db, _val(user, "id"), friend_code)
     if ok:
         return RedirectResponse(f"/friends?zprava={info}", status_code=303)
     return RedirectResponse(f"/friends?chyba={info}", status_code=303)
@@ -687,7 +699,7 @@ def prijmout_zadost_akce(friendship_id: int, db: Db, user: MaybeUser):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    friends_repo.prijmi_zadost(db, friendship_id, user["id"])
+    friends_repo.prijmi_zadost(db, friendship_id, _val(user, "id"))
     return RedirectResponse("/friends?zprava=Zadost+o+pratelstvi+potvrzena.", status_code=303)
 
 
@@ -696,5 +708,5 @@ def odmitnout_zadost_akce(friendship_id: int, db: Db, user: MaybeUser):
     if user is None:
         return RedirectResponse("/auth/login", status_code=303)
 
-    friends_repo.odmitni_nebo_zrus(db, friendship_id, user["id"])
+    friends_repo.odmitni_nebo_zrus(db, friendship_id, _val(user, "id"))
     return RedirectResponse("/friends?zprava=Zadost+byla+odmitnuta.", status_code=303)

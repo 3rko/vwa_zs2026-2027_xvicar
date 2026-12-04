@@ -19,9 +19,10 @@ def get_optional_user(
     user_id = over_token(access_token)
     if user_id is None:
         return None
-    user = users_repo.podle_id(db, user_id)
-    if user is None:
+    row = users_repo.podle_id(db, user_id)
+    if row is None:
         return None
+    user = dict(row)
     user["roles"] = roles_repo.aktualni_role(db, user_id)
     return user
 

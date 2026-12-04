@@ -3,35 +3,88 @@ import sqlite3
 from typing import Optional
 
 
-def systemove_sablony(db: sqlite3.Connection) -> list[dict]:
+def _row_val(row: Optional[sqlite3.Row], key: str, default=None):
+    if row is None:
+        return default
+    if key in row.keys():
+        val = row[key]
+        return default if val is None else val
+    return default
+
+
+def systemove_sablony(db: sqlite3.Connection) -> list[sqlite3.Row]:
     """Vrátí všechny oficiální systémové šablony (user_id IS NULL)."""
     return db.execute(
-        "SELECT * FROM workout_templates WHERE user_id IS NULL ORDER BY id"
+        "SELECT * FROM workout_templates WHERE user_id IS NULL ORDER BY id ASC"
     ).fetchall()
 
 
-def uzivatelovy_sablony(db: sqlite3.Connection, user_id: int) -> list[dict]:
+def uzivatelovy_sablony(db: sqlite3.Connection, user_id: int) -> list[sqlite3.Row]:
     """Vrátí všechny šablony patřící konkrétnímu uživateli."""
     return db.execute(
-        "SELECT * FROM workout_templates WHERE user_id = ? ORDER BY created_at DESC",
+        "SELECT * FROM workout_templates WHERE user_id = ? ORDER BY created_at DESC, id DESC",
         (user_id,),
     ).fetchall()
 
 
-def podle_id(db: sqlite3.Connection, template_id: int) -> Optional[dict]:
+def podle_id(db: sqlite3.Connection, template_id: int) -> Optional[sqlite3.Row]:
     return db.execute(
         "SELECT * FROM workout_templates WHERE id = ?",
         (template_id,),
     ).fetchone()
 
 
-def cviky_v_sablone(db: sqlite3.Connection, template_id: int) -> list[dict]:
+def najdi_podle_share_tokenu(db: sqlite3.Connection, share_token: str) -> Optional[sqlite3.Row]:
+    """Najde šablonu podle sdílecího tokenu (pro veřejný náhled)."""
+    return db.execute(
+        """
+        SELECT wt.*, u.username AS author_name
+        FROM workout_templates wt
+        LEFT JOIN users u ON u.id = wt.user_id
+        WHERE wt.share_token = ?
+        """,
+        ((share_token or "").strip(),),
+    ).fetchone()
+
+
+def doporucena_sablona_pro_frekvenci(db: sqlite3.Connection, pocet_dni: int) -> Optional[sqlite3.Row]:
+    """Doporučí systémovou šablonu podle týdenní tréninkové frekvence (FR5)."""
+    vsechny = systemove_sablony(db)
+    if not vsechny:
+        return None
+
+    if pocet_dni <= 3:
+        cil_token = "SYS-FB-3X"
+        klicova_slova = ("full body", "základ", "začátečník")
+    elif pocet_dni == 4:
+        cil_token = "SYS-UPPER-BODY"
+        klicova_slova = ("upper", "horní")
+    else:
+        cil_token = "SYS-PPL-PUSH"
+        klicova_slova = ("push", "pull", "legs", "lower")
+
+    for s in vsechny:
+        if _row_val(s, "share_token") == cil_token:
+            return s
+
+    for s in vsechny:
+        nazev = str(_row_val(s, "name", "")).lower()
+        fokus = str(_row_val(s, "focus", "")).lower()
+        text = f"{nazev} {fokus}"
+        if any(k in text for k in klicova_slova):
+            return s
+
+    return vsechny[0]
+
+
+def cviky_v_sablone(db: sqlite3.Connection, template_id: int) -> list[sqlite3.Row]:
     """Vrátí seznam cviků v dané šabloně včetně názvu, partie, sérií, opakování a váhy."""
     return db.execute(
         """
-        SELECT te.id, te.order_index, te.target_sets, te.target_reps,
+        SELECT te.id, te.template_id, te.exercise_id, te.order_index,
+               te.target_sets, te.target_reps,
                COALESCE(te.target_weight_kg, 0) AS target_weight_kg,
-               e.id AS exercise_id, e.name, e.muscle_group, e.is_weighted,
+               e.name, e.muscle_group, e.is_weighted,
                COALESCE(e.equipment_type, 'barbell') AS equipment_type
         FROM template_exercises te
         JOIN exercises e ON e.id = te.exercise_id
@@ -67,7 +120,7 @@ def vytvor_sablonu(
         ),
     )
     db.commit()
-    return cur.lastrowid
+    return int(cur.lastrowid)
 
 
 def uprav_sablonu(
@@ -96,6 +149,16 @@ def uprav_sablonu(
     db.commit()
 
 
+def smaz_vlastni_sablonu(db: sqlite3.Connection, template_id: int, user_id: int) -> bool:
+    """Smaže vlastní šablonu uživatele (systémové šablony smazat nelze)."""
+    cur = db.execute(
+        "DELETE FROM workout_templates WHERE id = ? AND user_id = ?",
+        (template_id, user_id),
+    )
+    db.commit()
+    return cur.rowcount > 0
+
+
 def zkopiruj_sablonu(db: sqlite3.Connection, zdrojova_id: int, cilovy_user_id: int) -> Optional[int]:
     """Zkopíruje šablonu i se všemi cviky včetně cílové váhy do profilu uživatele."""
     zdroj = podle_id(db, zdrojova_id)
@@ -103,6 +166,7 @@ def zkopiruj_sablonu(db: sqlite3.Connection, zdrojova_id: int, cilovy_user_id: i
         return None
 
     novy_token = secrets.token_urlsafe(8)
+    rest_sec = int(_row_val(zdroj, "rest_seconds", 90) or 90)
     cur = db.execute(
         """
         INSERT INTO workout_templates (user_id, name, description, focus, rest_seconds, is_public, share_token)
@@ -111,24 +175,15 @@ def zkopiruj_sablonu(db: sqlite3.Connection, zdrojova_id: int, cilovy_user_id: i
         (
             cilovy_user_id,
             f"{zdroj['name']} (Kopie)",
-            zdroj["description"],
-            zdroj["focus"],
-            zdroj["rest_seconds"] if "rest_seconds" in zdroj.keys() and zdroj["rest_seconds"] else 90,
+            _row_val(zdroj, "description", ""),
+            _row_val(zdroj, "focus", "Full Body"),
+            rest_sec,
             novy_token,
         ),
     )
-    nova_id = cur.lastrowid
+    nova_id = int(cur.lastrowid)
 
-    cviky = db.execute(
-        """
-        SELECT exercise_id, order_index, target_sets, target_reps, COALESCE(target_weight_kg, 0) AS target_weight_kg
-        FROM template_exercises
-        WHERE template_id = ?
-        ORDER BY order_index ASC, id ASC
-        """,
-        (zdrojova_id,),
-    ).fetchall()
-
+    cviky = cviky_v_sablone(db, zdrojova_id)
     for c in cviky:
         db.execute(
             """
@@ -141,7 +196,7 @@ def zkopiruj_sablonu(db: sqlite3.Connection, zdrojova_id: int, cilovy_user_id: i
                 c["order_index"],
                 c["target_sets"],
                 c["target_reps"],
-                c["target_weight_kg"],
+                float(_row_val(c, "target_weight_kg", 0.0) or 0.0),
             ),
         )
 
@@ -172,7 +227,7 @@ def pridej_cvik_do_sablony(
             template_id,
             exercise_id,
             int(max_order) + 1,
-            max(1, int(target_sets or 3)),
+            max(1, min(20, int(target_sets or 3))),
             str(target_reps).strip() or "8-12",
             max(0.0, float(target_weight_kg or 0.0)),
         ),
@@ -196,7 +251,7 @@ def uprav_polozku_sablony(
         WHERE id = ? AND template_id = ?
         """,
         (
-            max(1, int(target_sets or 3)),
+            max(1, min(20, int(target_sets or 3))),
             str(target_reps).strip() or "8-12",
             max(0.0, float(target_weight_kg or 0.0)),
             item_id,
@@ -220,9 +275,9 @@ def uloz_vsechny_polozky_sablony(
             WHERE id = ? AND template_id = ?
             """,
             (
-                max(1, int(target_sets)),
+                max(1, min(20, int(target_sets or 3))),
                 str(target_reps).strip() or "8-12",
-                max(0.0, float(target_weight_kg)),
+                max(0.0, float(target_weight_kg or 0.0)),
                 int(item_id),
                 int(template_id),
             ),
@@ -275,21 +330,3 @@ def odeber_polozku_sablony(db: sqlite3.Connection, item_id: int, template_id: in
             (poradi, z["id"], template_id),
         )
     db.commit()
-
-def doporucena_sablona_pro_frekvenci(db: sqlite3.Connection, pocet_dni: int) -> Optional[dict]:
-    """Doporučí systémovou šablonu podle počtu tréninkových dnů v týdnu."""
-    sablony = systemove_sablony(db)
-    if not sablony:
-        return None
-
-    if pocet_dni <= 3:
-        cil_token = "SYS-FB-3X"
-    elif pocet_dni == 4:
-        cil_token = "SYS-UPPER-BODY"
-    else:
-        cil_token = "SYS-PPL-PUSH"
-
-    for s in sablony:
-        if s.get("share_token") == cil_token:
-            return s
-    return sablony[0]
